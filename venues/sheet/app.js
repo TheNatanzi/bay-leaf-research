@@ -205,7 +205,14 @@ function draw(){renderPk();
     tags+= o.music!=null?'<span class="tag '+(end>o.music?'yel':'grey')+'">Music stops '+clock(o.music)+(end>o.music?': last '+(end-o.music)+' h quiet':'')+'</span>':'<span class="tag grey">Music cutoff: ask</span>';
     {const pc=((D.space_photos||{})[o.photo_key||o.name.replace(/ \(hourly\)$/,'')]||{}).photos;if(pc&&pc.length)tags+='<span class="tag grey">📷 '+pc.length+'</span>';}
     if(o.season) tags+='<span class="tag grey">'+o.season+'</span>';
-    return '<div class="opt'+(cur&&cur.o.id===o.id?' on':'')+(r.fits?'':' off')+'" data-id="'+o.id+'"><span class="dot"></span><span class="nm">'+o.name+'</span><span class="pp">'+(r.fits?money(r.c.tot/T())+'<span class="small" style="font-size:14px;font-weight:400"> /guest</span>':'—')+'</span><div class="meta">'+tags+'</div></div>';}).join('');
+    let rLbl='—';
+    if(r.fits){
+      const rnt=rentOf(o),rx=r.c.rows.find(x=>x.l.id==='venue_rent');
+      if(rnt==null||o.rent_unknown) rLbl='—';
+      else if(o.rent_unit==='hr') rLbl=money(rnt)+'<span class="small" style="font-size:14px;font-weight:400"> /hr</span>';
+      else {const a=(rx&&rx.x&&rx.x.amt!=null)?rx.x.amt:rnt;rLbl=money(a);}
+    }
+    return '<div class="opt'+(cur&&cur.o.id===o.id?' on':'')+(r.fits?'':' off')+'" data-id="'+o.id+'"><span class="dot"></span><span class="nm">'+o.name+'</span><span class="pp">'+rLbl+'</span><div class="meta">'+tags+'</div></div>';}).join('');
   $('opts').querySelectorAll('.opt').forEach(el=>el.onclick=()=>{const r=R.find(r=>r.o.id===el.dataset.id);if(r.fits){S.pick=el.dataset.id;draw();}});
   const t=$('t'); t.querySelectorAll('tr:not(:first-child)').forEach(r=>r.remove());
   let f='';
