@@ -4969,23 +4969,20 @@
     "pkgs": {
       "catering_food": [
         {
-          "id": "own",
-          "name": "Your caterer \u00b7 not confirmed, ask",
-          "base": {
-            "sat": 0,
-            "fs": 0,
-            "mt": 0
-          },
-          "incl": 0,
-          "extra": {
-            "sat": 0,
-            "fs": 0,
-            "mt": 0
-          },
-          "own_pp": 55,
-          "own_ps": "catering_food",
-          "show": "Outside caterer at your price-sheet rate. The venue has not said outside caterers are allowed: ask.",
-          "unconfirmed": 1
+          "id": "p1",
+          "name": "Approved Wine Country Caterer Buffet (Low)",
+          "rate": 75,
+          "q": "Outside catering through approved list ($75/pp standard wine country dinner); Notre Vue provides estate wines and pouring staff ($150/bartender per 50 guests)",
+          "src": "s1",
+          "show": "Approved Caterer Wine Country Buffet"
+        },
+        {
+          "id": "p2",
+          "name": "Approved Caterer Multi-Course Plated Dinner (High)",
+          "rate": 120,
+          "q": "Plated multi-course wine pairing dinner ($120/pp) from approved culinary partners showcasing estate-grown ingredients",
+          "src": "s1",
+          "show": "Approved Caterer Plated Dinner"
         }
       ]
     },
@@ -5081,7 +5078,18 @@
         ]
       ]
     ],
-    "public": false
+    "public": false,
+    "food_label": "Food required - Vendor",
+    "alc_badge": "Alcohol required - Venue bar",
+    "docs": {
+      "docs": [
+        {
+          "title": "Notre Vue Estate Winery Event Brochure",
+          "kind": "PDF (emailed)",
+          "url": null
+        }
+      ]
+    }
   },
   "property-0600bf72504096fa": {
     "hdr": {

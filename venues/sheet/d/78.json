@@ -3927,7 +3927,38 @@
         ]
       ]
     ],
-    "public": false
+    "public": false,
+    "food_label": "Food required - Menu",
+    "alc_badge": "Alcohol required - Venue bar",
+    "pkgs": {
+      "catering_food": [
+        {
+          "id": "p1",
+          "name": "Private Club Three-Course Dinner (Low)",
+          "rate": 140,
+          "q": "Three-course seated dinner $140/pp meets dinner F&B minimums with artisanal starters, seasonal entrees, and house desserts from Private Events Deck",
+          "src": "s1",
+          "show": "Three-Course Club Dinner"
+        },
+        {
+          "id": "p2",
+          "name": "Musto Penthouse Tasting Menu & Cocktail Reception (High)",
+          "rate": 210,
+          "q": "Tasting Menu $210/pp includes cocktail reception canapes, five-course seasonal tasting menu, wine pairings, artisanal desserts",
+          "src": "s1",
+          "show": "Penthouse Tasting Menu + Reception"
+        }
+      ]
+    },
+    "docs": {
+      "docs": [
+        {
+          "title": "The Battery Private Events Deck 2026-2027",
+          "kind": "PDF (emailed)",
+          "url": null
+        }
+      ]
+    }
   },
   "property-eb11ed2692e76678": {
     "hdr": {

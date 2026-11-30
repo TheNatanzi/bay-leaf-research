@@ -661,7 +661,38 @@
           "price_from": "venue"
         }
       }
-    ]
+    ],
+    "food_label": "Food required - Menu",
+    "alc_badge": "Alcohol required - Venue bar",
+    "pkgs": {
+      "catering_food": [
+        {
+          "id": "p1",
+          "name": "Conference Banquet Dinner (Low)",
+          "rate": 48,
+          "q": "Banquet Dinner $48/pp includes garden salad, entree choice (herb chicken or grilled salmon), seasonal sides, rolls, iced tea and coffee from Fall/Winter Menus",
+          "src": "s1",
+          "show": "Conference Banquet Dinner"
+        },
+        {
+          "id": "p2",
+          "name": "Grand Roundhouse Dinner Buffet + Passed Apps (High)",
+          "rate": 96,
+          "q": "Grand Buffet $96/pp includes 3 passed hors d'oeuvres, carving station with roasted tenderloin, Pacific salmon, artisanal salads, dessert display",
+          "src": "s1",
+          "show": "Grand Roundhouse Buffet + Apps"
+        }
+      ]
+    },
+    "docs": {
+      "docs": [
+        {
+          "title": "Roundhouse Menus Fall/Winter 2026-2027",
+          "kind": "PDF (emailed)",
+          "url": null
+        }
+      ]
+    }
   },
   "property-1d371adc0ccf9361": {
     "hdr": {
