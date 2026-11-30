@@ -369,7 +369,22 @@ function extras(){if(!D.kids&&!(D.notes||[]).some(n=>n.kid))(D.notes=D.notes||[]
   const a=D.acts||{};let b='';
   if(a.site)b+='<a href="'+a.site+'" target="_blank">Website</a>';if(a.phone)b+='<a href="tel:'+a.phone.replace(/[^0-9]/g,'').slice(0,10)+'">Call</a>';
   if(a.email)b+='<a href="mailto:'+a.email+'">Email</a>';if(a.map)b+='<a href="https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(a.map)+'" target="_blank">Map</a>';
-  if(D.alc_label)b+='<span class="pol">Alcohol: '+D.alc_label+'</span>';$('acts').innerHTML=b;}
+  const fPol = D.food_label || (
+    ((D.flags||[]).join(' ').toLowerCase().includes('approved caterers only') || (D.facts||{}).approved_vendor_list) ? 'Food required - Vendor' :
+    (((D.pkgs||{}).catering_food||[]).some(p=>p.id!=='own') && (!((D.pkgs||{}).catering_food||[]).find(p=>p.id==='own') || ((D.pkgs||{}).catering_food||[]).find(p=>p.id==='own').unconfirmed)) ? 'Food required - Menu' :
+    (((D.pkgs||{}).catering_food||[]).find(p=>p.id==='own') && !((D.pkgs||{}).catering_food||[]).find(p=>p.id==='own').unconfirmed) ? 'BYOF' :
+    'Food: Unknown'
+  );
+  const aPol = D.alc_badge || (
+    ((D.alc_label||'').toLowerCase().includes('byo') || (D.byo && D.byo.allowed && D.byo.default !== false)) ? 'BYOB' :
+    ((D.alc_label||'').toLowerCase().includes('venue bar') || (D.barpkgs && Object.keys(D.barpkgs).length)) ? 'Alcohol required - Venue bar' :
+    (D.alc_label||'').toLowerCase().includes('vendor') ? 'Alcohol required - Vendor' :
+    (D.no_alcohol || (D.alc_label||'').toLowerCase().includes('no alcohol')) ? 'No alcohol' :
+    'Alcohol: Unknown'
+  );
+  b += '<span class="pol ' + (fPol.includes('Unknown') ? 'pol-unknown' : 'pol-food') + '">' + fPol + '</span>';
+  b += '<span class="pol ' + (aPol.includes('Unknown') ? 'pol-unknown' : 'pol-alc') + '">' + aPol + '</span>';
+  $('acts').innerHTML=b;}
 function tab(w){['price','detail'].forEach(x=>{$('tab-'+x).hidden=x!==w;document.querySelector('.tabs [data-t='+x+']').classList.toggle('on',x===w);});}
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>tab(b.dataset.t));
 header();detail();extras();if(D.test_case)$('testcase').textContent=' · test: '+D.test_case;
