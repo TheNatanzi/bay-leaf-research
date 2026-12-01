@@ -3,7 +3,7 @@ const D=window.__D;
 const $=id=>document.getElementById(id);
 const S={g:300,k:0,h:6,alc:'full',day:'sat',cer:1,cake:1,pick:null,pkg:{},add:{},n:{},xb:0,xbHand:0};
 const T=()=>S.g+S.k;
-const cents=n=>Math.round(n*100);
+const cents=n=>{const scaled=Math.abs(n*100);return Math.sign(n)*Math.round(scaled+Number.EPSILON*scaled);};
 const money=n=>{const amount=cents(n);return '$'+(amount/100).toLocaleString('en-US',{minimumFractionDigits:amount%100?2:0,maximumFractionDigits:2});};
 const clock=x=>{x=((x%24)+24)%24;if(x===0)return 'midnight';if(x===12)return 'noon';const hh=Math.floor(x),mm=Math.round((x-hh)*60);return ((hh%12)||12)+(mm?':'+String(mm).padStart(2,'0'):'')+(hh<12?' am':' pm');};
 function seg(id,key){$(id).querySelectorAll('button').forEach(b=>b.onclick=()=>{$(id).querySelectorAll('button').forEach(x=>x.classList.remove('on'));b.classList.add('on');const v=b.dataset.v;if(key==='day'){S.rentDay=v;S.day=v==='fri'||v==='sun'?'fs':v;}else{S[key]=isNaN(+v)?v:+v;}draw();});}
@@ -123,7 +123,7 @@ function barMax(){if(D.bar_xmax!=null)return {n:D.bar_xmax,why:'venue limit'+(D.
 function xbAuto(){const b=barX();if(!b||b.off||!b.hours)return 0;return Math.max(0,Math.min(barMax().n,Math.ceil(S.h-b.hours-1e-9)));}
 function xbNow(){const b=barX();if(!b||b.off)return 0;return S.xbHand?Math.min(S.xb,barMax().n):xbAuto();}
 function cost(o){
-  const rows=D.lines.map(l=>({l,x:line(l,o)}));
+  const rows=D.lines.map(l=>({l:l.id==='overtime'&&o.ot_flat!=null?{...l,unit:'flat late-night fee'}:l,x:line(l,o)}));
   // your own caterer / your own alcohol: separate lines priced from your price sheet (never under the venue's service fee)
   for(let i=rows.length-1;i>=0;i--){const {l,x}=rows[i];
     if(x.own_food){const F=x.own_food;rows.splice(i+1,0,{l:{id:'own-caterer',name:'Outside caterer (your price sheet)',group:l.group,unit:'per guest'},
@@ -137,6 +137,7 @@ function cost(o){
     const bi=rows.findIndex(r=>r.l.id==='bar_alcohol');rows.splice(bi<0?rows.length:bi+1,0,{l:{id:'xbar',name:'Extra bar hours',group:bi<0?'Bar':rows[bi].l.group,unit:'per guest per hour'},x:{st:'venue',why:XB+' extra hour'+(XB>1?'s':'')+' × $'+b.x.toFixed(2)+' × '+S.g+' guests = '+money(amt)+' ('+b.name+')'+(S.k?'. Counted for adults only':''),q:b.q,amt,svc:1,tax:1}});}}
   rows.forEach(({l,x})=>{if((D.out_scope||['valet','planner']).includes(l.id)&&!['req','na','inc'].includes(x.st)&&!x.req)x.out=1;});
   if(D.svc_all)rows.forEach(({x})=>{if(x.st==='venue'&&x.amt&&!x.apart&&!x.out&&x.pct===undefined&&!x.min)x.svc=1;});
+  for(const {x} of rows)if(Number.isFinite(x.amt))x.amt=cents(x.amt)/100;
   let base=0,svcBase=0,taxBase=0,rentBase=0,barBase=0;
   rows.forEach(({l,x})=>{if(x.amt&&Number.isFinite(x.amt)&&!x.apart&&!x.out&&x.pct===undefined){base+=x.amt;if(x.svc)svcBase+=(x.svc_amt??x.amt);if(x.tax)taxBase+=(x.svc_amt??x.amt);if(['venue_rent','overtime'].includes(l.id))rentBase+=x.amt;if(['bar_alcohol','xbar'].includes(l.id))barBase+=x.amt;}});
   rows.forEach(({x})=>{
@@ -316,8 +317,8 @@ function showPics(o){const key=o?o.name:'';if(showPics.k===key)return;showPics.k
   const sp=o&&(D.space_photos||{})[o.photo_key||o.name.replace(/ \(hourly\)$/,'')],own=sp&&sp.photos&&sp.photos.length,G=D.gallery||{},gal=(G.photos||[]).length,home=D.photos&&D.photos.length>1?D.photos[0]:(gal?((G.pages||[])[0]||G.photos[0].found_on||G.photos[0].url):null);
   const byUrl=new Map();
   for(const p of own?sp.photos:[])byUrl.set(p.url,{u:p.url,t:p.label||o.name,h:sp.page_url||p.found_on||p.url,section:p.section});
-  for(const u of D.photos?.slice(1)||[])if(!byUrl.has(u))byUrl.set(u,{u,t:'',h:home});
   for(const p of G.photos||[])if(p?.url)byUrl.set(p.url,{...byUrl.get(p.url),u:p.url,t:p.label||'',h:p.found_on||home,section:p.section||byUrl.get(p.url)?.section});
+  for(const u of D.photos?.slice(1)||[])if(!byUrl.has(u))byUrl.set(u,{u,t:'',h:home});
   const list=[...byUrl.values()], sections=$('photo-sections');
   const groups=[...new Set(list.map(p=>p.section).filter(Boolean))];
   function photos(section){
