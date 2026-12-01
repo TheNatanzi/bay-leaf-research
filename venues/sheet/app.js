@@ -130,6 +130,7 @@ function cost(o){
     if(ownFood()&&!D.min_own_applies){x.amt=0;x.miss=1;x.why='With your own caterer: the venue has not said if its '+money(f.lo)+(f.hi!==f.lo?'–'+money(f.hi):'')+' minimum still applies · ask';return;}
     if(ownFood())x.q=D.min_own_q||x.q;
     const dayOk=f.days.includes(S.day);
+    x.fnbBase=fb;x.target=f.hi;x.dayOk=dayOk;
     if(!dayOk){x.st='na';x.why=f.byday?'No minimum stated for this day':'Minimum applies '+f.days_text+' only';x.amt=0;}
     else if(fb>=f.hi){x.amt=0;x.why='F&B '+money(fb)+' ≥ '+money(f.lo)+(f.hi!==f.lo?'–'+money(f.hi):'')+' minimum: $0 extra';}
     else {x.amt=Math.max(0,f.hi-fb);x.why='F&B '+money(fb)+' < '+(f.hi!==f.lo?'top of '+money(f.lo)+'–':'')+money(f.hi)+' minimum: '+(f.hi!==f.lo?'up to ':'')+money(x.amt)+' extra';}}});
@@ -218,6 +219,22 @@ function draw(){renderPk();
   let f='';
   if(!cur){const big=R.reduce((a,r)=>r.o.max>a.o.max?r:a);cur=big;f+='<div class="flag red">Over capacity: '+T()+' guests; largest space ('+big.o.name+') holds '+(big.o.max_unknown?'an unknown number (not stated)':big.o.max)+'. Figures use it anyway; hidden from the list at this size.</div>';}
   const c=cur.c,o=cur.o,end=START+S.h;showPics(o);
+  const curMin=c.rows.find(r=>r.x&&(r.x.min||r.l.id==='fnb_minimum'));
+  const mb=$('fnb-box');
+  if(mb){
+    if(curMin&&curMin.x&&curMin.x.target&&curMin.x.dayOk){
+      const tgt=curMin.x.target,fb=curMin.x.fnbBase||0,gap=curMin.x.amt||0;
+      const pct=Math.min(100,Math.round((fb/tgt)*100));
+      const dn={sat:'Saturday',fs:'Fri / Sun',mt:'Mon–Thu'}[S.day];
+      if(gap>0){
+        mb.innerHTML='<div class="fnb-card gap"><div class="fnb-hdr"><span class="fnb-title"><b>Food &amp; Beverage Minimum:</b> '+money(tgt)+' required ('+dn+')</span><span class="fnb-badge gap">+'+money(gap)+' shortfall fee</span></div><div class="fnb-bar-wrap"><div class="fnb-bar" style="width:'+pct+'%"></div></div><div class="fnb-meta"><span><b>Your catering &amp; bar spend:</b> '+money(fb)+' ('+T()+' guests)</span><span><b>Shortfall gap:</b> '+money(gap)+' to reach '+money(tgt)+'</span></div><div class="fnb-tip">💡 <b>How it works:</b> The '+money(tgt)+' minimum includes your food and drinks. Because your current choices total '+money(fb)+', a '+money(gap)+' shortfall fee is added to reach the required floor. Upgrading food or adding drinks reduces this fee dollar-for-dollar.</div></div>';
+      } else {
+        mb.innerHTML='<div class="fnb-card met"><div class="fnb-hdr"><span class="fnb-title"><b>Food &amp; Beverage Minimum:</b> '+money(tgt)+' required ('+dn+')</span><span class="fnb-badge met">✓ Minimum Met ($0 shortfall fee)</span></div><div class="fnb-bar-wrap"><div class="fnb-bar" style="width:100%"></div></div><div class="fnb-meta"><span><b>Your catering &amp; bar spend:</b> '+money(fb)+' ('+T()+' guests)</span><span><b>Status:</b> Satisfies the '+money(tgt)+' floor with $0 penalty</span></div></div>';
+      }
+    } else {
+      mb.innerHTML='';
+    }
+  }
   if(o.end_max!=null&&end>o.end_max) f+='<div class="flag red">'+o.name+' must end by '+clock(o.end_max)+': a '+S.h+'-hour event from '+clock(START)+' is not possible here.</div>';
   (D.flags||[]).forEach(x=>f+='<div class="flag">'+x+'</div>');
   if(!D.kids&&S.k)f+='<div class="flag">Child price not stated: '+S.k+' children counted at the adult price. Ask the venue.</div>';

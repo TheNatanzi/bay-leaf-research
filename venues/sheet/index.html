@@ -45,6 +45,19 @@ input[type=range]{width:100%;height:2.4rem;margin:0}
 .card.apart{border-color:#888}
 .flag{background:#fff3cd;border:2px solid #c98a00;border-radius:8px;padding:.7rem 1rem;margin-bottom:.6rem;font-weight:600}
 .flag.red{background:#fde8e4;border-color:#bf4520}
+.fnb-card{background:#fff;border:2px solid #e2e8f0;border-radius:8px;padding:.8rem 1rem;margin:1rem 0;font-size:14px}
+.fnb-card.gap{border-color:#f59e0b;background:#fffbeb}
+.fnb-card.met{border-color:#10b981;background:#f0fdf4}
+.fnb-hdr{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.4rem;margin-bottom:.5rem}
+.fnb-title{font-size:15px;color:#1e293b}
+.fnb-badge{font-size:13px;font-weight:700;padding:2px 8px;border-radius:4px}
+.fnb-badge.gap{background:#fef3c7;color:#b45309;border:1px solid #f59e0b}
+.fnb-badge.met{background:#d1fae5;color:#065f46;border:1px solid #10b981}
+.fnb-bar-wrap{background:#e2e8f0;border-radius:999px;height:8px;overflow:hidden;margin:.5rem 0}
+.fnb-card.gap .fnb-bar{background:#f59e0b;height:100%}
+.fnb-card.met .fnb-bar{background:#10b981;height:100%}
+.fnb-meta{display:flex;justify-content:space-between;flex-wrap:wrap;gap:.4rem;font-size:13px;color:#475569;margin-bottom:.4rem}
+.fnb-tip{font-size:13px;color:#92400e;line-height:1.4;margin-top:.4rem;border-top:1px dashed #fde68a;padding-top:.4rem}
 table{border-collapse:collapse;width:100%;background:#fff}
 td,th{border-bottom:1px solid #e2e2e2;padding:.45rem .6rem;text-align:left;vertical-align:top}
 th{background:#2d3142;color:#fff;font-weight:600}
@@ -144,6 +157,7 @@ a,.hdr,.srcs li,.notes li,.facts li{overflow-wrap:anywhere}html,body{overflow-x:
 
 <h2>Packages and add-ons <span class="small" style="font-weight:400;font-size:16px">· cheapest picked · add-ons off</span></h2>
 <div class="pk" id="pk"></div>
+<div id="fnb-box"></div>
 <div id="flags"></div>
 <div class="total">
   <div class="card"><span>Your pick, per guest</span><b id="pp"></b><span id="tot"></span></div>
