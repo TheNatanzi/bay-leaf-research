@@ -127,7 +127,7 @@ function cost(o){
   rows.forEach(({x})=>{if(x.min){let f=x.min;const fb=fnbBase;
     if(f.byday){const v=f.byday[S.day];f=Object.assign({},f,{lo:v,hi:v,days:v==null?[]:[S.day],days_text:'on other days'});}
     if(noMin){x.st='na';x.why='No minimum with the chosen package';x.amt=0;return;}
-    if(ownFood()&&!D.min_own_applies){x.amt=0;x.miss=1;x.why='With your own caterer: the venue has not said if its '+money(f.lo)+(f.hi!==f.lo?'–'+money(f.hi):'')+' minimum still applies · ask';return;}
+    if(ownFood()&&!D.min_own_applies){const dayOk=f.days.includes(S.day);x.fnbBase=fb;x.target=f.hi;x.dayOk=dayOk;x.ownAsk=1;x.amt=0;x.miss=1;x.why='With your own caterer: the venue has not said if its '+money(f.lo)+(f.hi!==f.lo?'–'+money(f.hi):'')+' minimum still applies · ask';return;}
     if(ownFood())x.q=D.min_own_q||x.q;
     const dayOk=f.days.includes(S.day);
     x.fnbBase=fb;x.target=f.hi;x.dayOk=dayOk;
@@ -231,6 +231,10 @@ function draw(){renderPk();
       } else {
         mb.innerHTML='<div class="fnb-card met"><div class="fnb-hdr"><span class="fnb-title"><b>Food &amp; Beverage Minimum:</b> '+money(tgt)+' required ('+dn+')</span><span class="fnb-badge met">✓ Minimum Met ($0 shortfall fee)</span></div><div class="fnb-bar-wrap"><div class="fnb-bar" style="width:100%"></div></div><div class="fnb-meta"><span><b>Your catering &amp; bar spend:</b> '+money(fb)+' ('+T()+' guests)</span><span><b>Status:</b> Satisfies the '+money(tgt)+' floor with $0 penalty</span></div></div>';
       }
+    } else if(curMin&&curMin.x&&curMin.x.ownAsk&&curMin.x.target&&curMin.x.dayOk){
+      const tgt=curMin.x.target;
+      const dn={sat:'Saturday',fs:'Fri / Sun',mt:'Mon–Thu'}[S.day];
+      mb.innerHTML='<div class="fnb-card gap"><div class="fnb-hdr"><span class="fnb-title"><b>Food &amp; Beverage Minimum:</b> '+money(tgt)+' ('+dn+')</span><span class="fnb-badge gap">Ask if floor applies to outside caterers</span></div><div class="fnb-tip" style="border-top:0;margin-top:0;padding-top:0">💡 With your own caterer selected, confirm with the venue whether its '+money(tgt)+' minimum still applies, or pick a venue food package above to calculate the exact shortfall.</div></div>';
     } else {
       mb.innerHTML='';
     }
