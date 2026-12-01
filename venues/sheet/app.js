@@ -1,27 +1,30 @@
 
 const D=window.__D;
 const $=id=>document.getElementById(id);
-const S={g:300,k:0,h:6,alc:'full',day:'sat',cer:1,cake:1,pick:null,rtier:null,pkg:{},add:{},n:{},xb:0,xbHand:0};
+const S={g:300,k:0,h:6,alc:'full',day:'sat',cer:1,cake:1,pick:null,pkg:{},add:{},n:{},xb:0,xbHand:0};
 const T=()=>S.g+S.k;
 const money=n=>'$'+Math.round(n).toLocaleString('en-US');
 const clock=x=>{x=((x%24)+24)%24;if(x===0)return 'midnight';if(x===12)return 'noon';const hh=Math.floor(x),mm=Math.round((x-hh)*60);return ((hh%12)||12)+(mm?':'+String(mm).padStart(2,'0'):'')+(hh<12?' am':' pm');};
-function seg(id,key){$(id).querySelectorAll('button').forEach(b=>b.onclick=()=>{$(id).querySelectorAll('button').forEach(x=>x.classList.remove('on'));b.classList.add('on');S[key]=isNaN(+b.dataset.v)?b.dataset.v:+b.dataset.v;if(key==='day'||key==='season')S.rtier=null;draw();});}
+function seg(id,key){$(id).querySelectorAll('button').forEach(b=>b.onclick=()=>{$(id).querySelectorAll('button').forEach(x=>x.classList.remove('on'));b.classList.add('on');const v=b.dataset.v;if(key==='day'){S.rentDay=v;S.day=v==='fri'||v==='sun'?'fs':v;}else{S[key]=isNaN(+v)?v:+v;}draw();});}
+if(D.separate_weekend_rent)$('day').innerHTML='<button data-v="sat" class="on">Saturday</button><button data-v="fri">Friday</button><button data-v="sun">Sunday</button><button data-v="mt">Mon–Thu</button>';
 seg('day','day');seg('cake','cake');
 const rateOf=p=>p.base?(p.base[S.day]??null):(p.rate&&typeof p.rate==='object'?(p.rate[S.day]??null):p.rate);
 const tierOf=o=>(o.tiers||[]).find(t=>(t.lo==null||S.h>=t.lo)&&(t.hi==null||S.h<=t.hi));
-const rentInfo=o=>{const TT=tierOf(o);if(TT){const v=TT.rent[S.day]??null;return v==null?null:{lo:v,hi:v,mid:v,allLo:v,splitByDay:true,hasRange:false};}
-  const R=D.seasons&&o.rent[S.season]?o.rent[S.season]:o.rent;
-  const H=o.rent_hi?(D.seasons&&o.rent_hi[S.season]?o.rent_hi[S.season]:o.rent_hi):null;
-  const lo=(R&&R[S.day])??null;if(lo==null)return null;
-  const hi=(H&&H[S.day]!=null)?Math.max(lo,H[S.day]):lo;
-  const ds=['sat','fs','mt'].map(d=>R&&R[d]).filter(v=>v!=null);
-  const allLo=ds.length?Math.min(...ds):lo;
-  const splitByDay=!!(R&&((R.sat!=null&&R.mt!=null&&R.sat!==R.mt)||(R.sat!=null&&R.fs!=null&&R.sat!==R.fs)));
-  const mid=Math.round((lo+hi)/2);
-  return {lo,hi,mid,allLo,splitByDay,hasRange:hi>lo};};
-const rentTierKey=ri=>{if(!ri||!ri.hasRange)return 'lo';if(S.loPrice)return 'lo';if(S.hiPrice)return 'hi';if(S.rtier)return S.rtier;if(ri.splitByDay)return 'lo';return S.day==='sat'?'hi':S.day==='fs'?'mid':'lo';};
-const rentOf=o=>{const ri=rentInfo(o);if(!ri)return null;const k=rentTierKey(ri);return k==='hi'?ri.hi:k==='mid'?ri.mid:ri.lo;};
-const avail=o=>o.rent_unknown||rentOf(o)!==null;
+const dayLabel=()=>({sat:'Saturday',fs:'Fri / Sun',fri:'Friday',sun:'Sunday',mt:'Mon–Thu'})[S.rentDay||S.day];
+const seasonRent=o=>o.rent?.[S.season];
+const rentInfo=o=>{const tier=tierOf(o);
+  const low=tier?.rent||seasonRent(o)||o.rent;
+  const high=tier?null:o.rent_hi?.[S.season]||o.rent_hi;
+  const day=S.rentDay||S.day;
+  const lo=low?.[day]??low?.[S.day]??null;
+  if(lo===null)return null;
+  const hi=Math.max(lo,high?.[day]??high?.[S.day]??lo);
+  const combined=hi>lo&&['sat','fs','mt'].every(d=>low[d]===lo&&high?.[d]===hi);
+  return {lo,hi,combined};};
+const rentOf=o=>{const range=rentInfo(o);return (S.hiPrice?range?.hi:range?.lo)??null;};
+const avail=o=>o.rent_unknown||!!seasonRent(o)||rentOf(o)!==null;
+const dateQuote=o=>!!seasonRent(o)&&rentOf(o)===null;
+const compareSpaceCosts=(a,b)=>dateQuote(a.o)-dateQuote(b.o)||a.c.tot-b.c.tot;
 const money2=n=>n<20&&Math.round(n)!==n?'$'+n.toFixed(2):'$'+Math.round(n).toLocaleString('en-US');
 // your price sheet (D.PS, rebuilt from our-price-sheet.json + checked online prices at every build). Pick = low end; Highest = high end.
 function ownFood(){const f=D.facts.catering_food;if(f&&f.t==='own')return true;const P=(D.pkgs||{}).catering_food;return !!(P&&pk('catering_food').own_pp);}
@@ -46,9 +49,9 @@ function line0(l,o){
     if(l.id==='corkage'){if(B.corkage==null)return {st:'unk',why:'Corkage: not stated'};const bt=Math.ceil(dr*B.bottles_per_drinker);
       return B.corkage?{st:'venue',why:bt+' bottles × $'+B.corkage+' corkage'+(B.cork_note?' · '+B.cork_note:''),q:B.cork_q,amt:bt*B.corkage,src:B.cork_src}:{st:'inc',why:'No corkage fee',q:B.cork_q,amt:0,src:B.cork_src};}}
   if(l.id==='corkage'&&D.byo&&S.alc!=='byo'&&S.alc!=='none')return {st:'na',why:'Using the venue bar: no corkage',q:D.byo.cork_q,src:D.byo.cork_src};
-  if(l.id==='venue_rent'){const r=rentOf(o),ri=rentInfo(o),dn={sat:'Saturday',fs:'Fri / Sun',mt:'Mon–Thu'}[S.day]+(D.seasons?', '+D.seasons.find(z=>z.id===S.season).name:'');
-    if(r==null)return o.rent_unknown?{st:'unk',why:'Rent not stated · ask'}:{st:'unk',why:o.name+': no price for this day',q:o.rent_q,src:o.rent_src};
-    const tk=ri&&ri.hasRange?rentTierKey(ri):null,tlbl=tk?(' · '+(tk==='hi'?'Peak / high end':tk==='mid'?'Mid-range estimate':(ri.splitByDay?'Standard day rate':'Off-peak / low end'))+' (ranges '+money(ri.allLo)+'–'+money(ri.hi)+(o.rent_unit==='hr'?'/hr':'')+' by date)'):(ri&&ri.allLo<ri.hi?' · ranges '+money(ri.allLo)+'–'+money(ri.hi)+' by date':'');
+  if(l.id==='venue_rent'){const r=rentOf(o),ri=rentInfo(o),dn=dayLabel()+(seasonRent(o)?', '+D.seasons.find(z=>z.id===S.season).name:'');
+    if(r==null)return o.rent_unknown?{st:'unk',why:'Rent not stated · ask'}:{st:'unk',why:o.name+', '+dn+' · ask for a quote',q:o.rent_q,src:o.rent_src};
+    const tlbl=ri.hi>ri.lo?' · '+money(ri.lo)+'–'+money(ri.hi)+(o.rent_unit==='hr'?'/hr':'')+' published range. Budget uses '+(S.hiPrice?'high':'low')+' end.':'';
     if(o.rent_unit==='hr'){const hh=Math.max(S.h+(o.rent_pad_h||0),o.rent_min_h||0);return {st:'venue',why:o.name+', '+dn+': '+money(r)+' per hour × '+hh+' h'+(o.rent_pad_h?' ('+S.h+' h event + '+o.rent_pad_h+' h '+(o.rent_pad_note||'wind-down')+')':'')+(o.rent_min_h&&S.h+(o.rent_pad_h||0)<o.rent_min_h?' (minimum '+o.rent_min_h+' h)':'')+tlbl,q:o.rent_q,amt:r*hh,src:o.rent_src};}
     const st=o.rent_step,ex=st&&g>st.over?Math.ceil((g-st.over)/st.per)*st.amt:0;
     return {st:'venue',why:o.name+', '+dn+tlbl+(o.rent_note?' · '+o.rent_note:'')+(st?' (≤'+st.over+' guests)'+(ex?' + '+money(ex)+' ('+(g-st.over)+' over, '+money(st.amt)+' per '+st.per+')':''):''),q:o.rent_q,amt:r+ex,src:o.rent_src,credit_text:o.rent_credit_text};}
@@ -155,7 +158,7 @@ function cost(o){
   return {rows,tot,unk,rq,dep,known,all,cred};
 }
 function priceAt(g,h){const og=S.g,oh=S.h;S.g=g;S.h=h;
-  const R=D.options.filter(o=>g+S.k<=o.max&&avail(o)).map(o=>({o,c:cost(o)})).sort((a,b)=>a.c.tot-b.c.tot);
+  const R=D.options.filter(o=>g+S.k<=o.max&&avail(o)).map(o=>({o,c:cost(o)})).sort(compareSpaceCosts);
   let r=R.find(x=>x.o.id===S.pick)||R[0];S.g=og;S.h=oh;return r?{pp:r.c.tot/(g+S.k),sp:r.o.name}:null;}
 function strip(id,el,key,fmt){const sl=$(el),mn=+sl.min,mx=+sl.max,st=+sl.step,vals=[];for(let v=mn;v<=mx+1e-9;v+=st)vals.push(+v.toFixed(2));if(!vals.length)vals.push(mn);
   const P=vals.map(v=>key==='g'?priceAt(v,S.h):priceAt(S.g,v)),ok=P.filter(Boolean).map(p=>p.pp),hi=Math.max(...ok),lo=Math.min(...ok);
@@ -167,26 +170,21 @@ function barList(){const BA=[{id:'none',alc:'none',name:'No bar',rate:0}].concat
   if(!D.no_alcohol&&!Object.keys(D.barpkgs||{}).length&&!(D.byo&&D.byo.allowed==='all'&&D.byo.default!==false))BA.push({id:'venue',alc:'venue',name:'Venue bar (prices not collected yet)',rate:0,show:'Bar packages not collected yet: ask the venue'});
   return BA.sort((a,b)=>(a.rate||0)-(b.rate||0));}
 // Lowest / Highest: cheapest or priciest choice in every dropdown (space, menu, bar), add-ons off
-function scen(hi){const keep={pkg:Object.assign({},S.pkg),alc:S.alc,add:S.add,xbHand:S.xbHand,xb:S.xb,rtier:S.rtier};
+function scen(hi){const keep={pkg:Object.assign({},S.pkg),alc:S.alc,add:S.add,xbHand:S.xbHand,xb:S.xb};
   const pk0={};Object.entries(D.pkgs||{}).forEach(([id,P])=>{const eff=p=>p.base?(rateOf(p)+Math.max(0,T()-p.incl)*p.extra[S.day]+(p.own_pp||0)*T())/T():(rateOf(p)||0);const P2=P.filter(p=>!p.unconfirmed),s=[...(P2.length?P2:P)].sort((a,b)=>eff(a)-eff(b));pk0[id]=(hi?s[s.length-1]:s[0]).id;});
   let bars=barList().filter(b=>b.id!=='none');if(!bars.length)bars=[{id:keep.alc,alc:keep.alc}];
-  let opts=D.options.filter(o=>T()<=o.max&&avail(o));if(!opts.length)opts=[D.options.reduce((a,o)=>o.max>a.max?o:a)];
-  let best=null;S.add={};S.xbHand=0;S.hiPrice=!!hi;S.loPrice=!hi;
+  let opts=D.options.filter(o=>T()<=o.max&&avail(o));const quoted=opts.filter(o=>!dateQuote(o));if(quoted.length)opts=quoted;
+  if(!opts.length)opts=[D.options.reduce((a,o)=>o.max>a.max?o:a)];
+  let best=null;S.add={};S.xbHand=0;S.hiPrice=!!hi;
   opts.forEach(o=>bars.forEach(b=>{S.pkg=Object.assign({},keep.pkg,pk0);S.alc=b.alc;if(!['none','byo','venue'].includes(b.alc))S.pkg['bar_'+b.alc]=b.id;
     const r=cost(o);if(!best||(hi?r.tot>best.c.tot:r.tot<best.c.tot))best={o,b,c:r};}));
-  S.hiPrice=false;S.loPrice=false;Object.assign(S,keep);const m={};best.c.rows.forEach(({l,x})=>m[l.id]=x);return {m,c:best.c,o:best.o,b:best.b};}
+  S.hiPrice=false;Object.assign(S,keep);const m={};best.c.rows.forEach(({l,x})=>m[l.id]=x);return {m,c:best.c,o:best.o,b:best.b};}
 function pk(id){const P=D.pkgs[id];return P.find(x=>x.id===S.pkg[id])||P[0];}
 function pkLabel(x){if(x.own_pp!=null||x.own_ps){const P=x.own_ps&&D.PS&&D.PS[x.own_ps],r=P&&P.lo!=null?P.lo:x.own_pp,fe=(D.facts.outside_cater_fee||{}).rate;
     return r!=null?money(r)+' per guest (your price sheet)'+(fe?' + '+money(fe)+' venue fee':''):'price: ask';}
   if(x.base){const b=rateOf(x);return b==null?'price: ask':money(b)+' base ≤'+x.incl+' + '+money(x.extra[S.day])+'/extra guest';}
   const r=rateOf(x);return r==null?'price: ask':money(r)+' per adult';}
-function renderPk(co){let h='';
-  const ri=co&&!co.rent_unknown?rentInfo(co):null;
-  if(ri&&ri.hasRange){const tk=rentTierKey(ri),u=co.rent_unit==='hr'?' /hr':'';
-    const opts=[{k:'lo',n:(ri.splitByDay?'Standard day rate':'Off-peak season / low end')+' — '+money(ri.lo)+u}];
-    if(ri.mid>ri.lo&&ri.mid<ri.hi)opts.push({k:'mid',n:'Mid-season / shoulder estimate — '+money(ri.mid)+u});
-    opts.push({k:'hi',n:'Peak season / high end — '+money(ri.hi)+u});
-    h+='<div class="row"><b>Venue rent (season tier)</b><div><select data-rtier="1">'+opts.map(x=>'<option value="'+x.k+'"'+(x.k===tk?' selected':'')+'>'+x.n+'</option>').join('')+'</select><div class="pd">Venue only published a combined day + season range ('+money(ri.allLo)+'–'+money(ri.hi)+u+'). Day buttons set Sat/Fri-Sun/Mon-Thu; use this to override peak vs off-peak season'+sup(co.rent_src||D.src_default)+'</div></div></div>';}
+function renderPk(){let h='';
   Object.entries(D.pkgs||{}).forEach(([id,P])=>{const p=pk(id);
     h+='<div class="row"><b>'+(D.lines.find(l=>l.id===id)||{name:id}).name+'</b><div><select data-pk="'+id+'">'+P.map(x=>'<option value="'+x.id+'"'+(x.id===p.id?' selected':'')+'>'+x.name+' — '+pkLabel(x)+'</option>').join('')+'</select>'+
       '<div class="pd">'+(p.show||p.desc||'')+sup(p.src||D.src_default)+'</div>'+(D.pkg_common_show&&D.pkg_common_show[id]?'<div class="pd"><b>All packages include:</b> '+D.pkg_common_show[id]+sup(D.src_default)+'</div>':'')+(p.note?'<div class="pd">'+p.note+'</div>':'')+'</div></div>';});
@@ -203,7 +201,6 @@ function renderPk(co){let h='';
   if(h&&D.pkg_src)h+='<div class="q">Source: '+D.pkg_src+'.</div>';
   if(!h)h='<div class="none">No packages or add-ons listed by this venue yet. The first email asks for them.</div>';
   $('pk').innerHTML=h;
-  $('pk').querySelectorAll('select[data-rtier]').forEach(e=>e.onchange=()=>{S.rtier=e.value;draw();});
   $('pk').querySelectorAll('select[data-pk]').forEach(e=>e.onchange=()=>{S.pkg[e.dataset.pk]=e.value;draw();});
   $('pk').querySelectorAll('select[data-bar]').forEach(e=>e.onchange=()=>{const x=BA.find(y=>y.id===e.value);S.alc=x.alc;if(!['none','byo','venue'].includes(x.alc))S.pkg['bar_'+x.alc]=x.id;S.xbHand=0;draw();});
   $('pk').querySelectorAll('[data-ad]').forEach(e=>e.onchange=()=>{S.add[e.dataset.ad]=e.checked;const a=D.addons.find(x=>x.id===e.dataset.ad);if(a.kids&&e.checked&&!S.n[a.id])S.n[a.id]=a.default_n||20;draw();});
@@ -213,7 +210,7 @@ function draw(){
   if(document.activeElement!==$('gn'))$('gn').value=S.g;$('kidbox').style.display='';$('kv').textContent=S.k;$('kl').textContent=D.kids?money(D.kids.rate)+' each: '+D.kids.menu:'no child price: counted as adults · ask';$('gl').textContent=D.lockG+(S.k?' (adults + children)':'');$('gl').className='lock'+(T()>=D.bigmax?' on':'');$('hl').textContent=D.lockH;$('hl').className='lock'+(D.lockH.startsWith('🔒')&&S.h>=+$('h').max?' on':'');$('hv').textContent=S.h+' h · ends '+clock(START+S.h);
   strip('g','g','g',v=>v+' guests');strip('h','h','h',v=>v+' h');
   const R=D.options.map(o=>({o,fits:T()<=o.max&&avail(o),c:cost(o)}));
-  const fit=R.filter(r=>r.fits).sort((a,b)=>a.c.tot-b.c.tot);
+  const fit=R.filter(r=>r.fits).sort(compareSpaceCosts);
   const auto=fit[0]?fit[0].o.id:null;
   let cur=R.find(r=>r.o.id===(S.pick||auto));
   if(cur&&!cur.fits){S.pick=null;cur=R.find(r=>r.o.id===auto);}
@@ -221,7 +218,8 @@ function draw(){
   $('opts').innerHTML=R.map(r=>{const o=r.o,end=START+S.h,ri=!o.rent_unknown?rentInfo(o):null;let tags='';
     if(!avail(o)) tags+='<span class="tag red">Not offered this day</span>';else if(o.max_unknown) tags+='<span class="tag">Capacity unknown</span>';else if(!r.fits) tags+='<span class="tag red">Too small: max '+o.max+'</span>';
     else tags+='<span class="tag">Fits '+o.max+'</span>';
-    if(r.fits&&r.o.id===auto) tags+='<span class="tag">Cheapest that fits</span>';
+    if(r.fits&&dateQuote(o)) tags+='<span class="tag yel">Rent by quote</span>';
+    if(r.fits&&r.o.id===auto&&!dateQuote(o)) tags+='<span class="tag">Cheapest that fits</span>';
     tags+= o.end!=null?'<span class="tag '+(o.end_max!=null&&end>o.end_max?'red':'grey')+'">Rent covers to '+clock(o.end)+(o.end_max!=null&&o.end_max>o.end?' (paid to '+clock(o.end_max)+')':o.end_max==null?' · latest end: ask':'')+'</span>':'<span class="tag grey">End time: ask</span>';
     tags+= o.music!=null?'<span class="tag '+(end>o.music?'yel':'grey')+'">Music stops '+clock(o.music)+(end>o.music?': last '+(end-o.music)+' h quiet':'')+'</span>':'<span class="tag grey">Music cutoff: ask</span>';
     {const pc=((D.space_photos||{})[o.photo_key||o.name.replace(/ \(hourly\)$/,'')]||{}).photos;if(pc&&pc.length)tags+='<span class="tag grey">📷 '+pc.length+'</span>';}
@@ -232,17 +230,18 @@ function draw(){
       if(rnt==null||o.rent_unknown) rLbl='—';
       else if(o.rent_unit==='hr') rLbl=money(rnt)+'<span class="small" style="font-size:14px;font-weight:400"> /hr</span>';
       else {const a=(rx&&rx.x&&rx.x.amt!=null)?rx.x.amt:rnt;rLbl=money(a);}
-      if(ri&&ri.allLo<ri.hi) rLbl+='<div style="font-size:13px;font-weight:700;color:#b45309">Ranges '+money(ri.allLo)+'–'+money(ri.hi)+(o.rent_unit==='hr'?'/hr':'')+' by date</div>';
+      if(ri&&ri.lo<ri.hi) rLbl+='<div style="font-size:13px;font-weight:700;color:#b45309">Published range '+money(ri.lo)+'–'+money(ri.hi)+(o.rent_unit==='hr'?'/hr':'')+'</div>';
     }
     return '<div class="opt'+(cur&&cur.o.id===o.id?' on':'')+(r.fits?'':' off')+'" data-id="'+o.id+'"><span class="dot"></span><span class="nm">'+o.name+'</span><span class="pp">'+rLbl+'</span><div class="meta">'+tags+'</div></div>';}).join('');
-  $('opts').querySelectorAll('.opt').forEach(el=>el.onclick=()=>{const r=R.find(r=>r.o.id===el.dataset.id);if(r.fits){S.pick=el.dataset.id;S.rtier=null;draw();}});
+  $('opts').querySelectorAll('.opt').forEach(el=>el.onclick=()=>{const r=R.find(r=>r.o.id===el.dataset.id);if(r.fits){S.pick=el.dataset.id;draw();}});
   const t=$('t'); t.querySelectorAll('tr:not(:first-child)').forEach(r=>r.remove());
   let f='';
   if(!cur){const big=R.reduce((a,r)=>r.o.max>a.o.max?r:a);cur=big;f+='<div class="flag red">Over capacity: '+T()+' guests; largest space ('+big.o.name+') holds '+(big.o.max_unknown?'an unknown number (not stated)':big.o.max)+'. Figures use it anyway; hidden from the list at this size.</div>';}
-  const c=cur.c,o=cur.o,end=START+S.h;renderPk(o);showPics(o);
+  const c=cur.c,o=cur.o,end=START+S.h;renderPk();showPics(o);
+  $('seasonbox').style.display=seasonRent(o)?'':'none';
   {const ri=!o.rent_unknown?rentInfo(o):null;
    if(D.day_note){$('dayn').style.display='block';$('dayn').innerHTML=D.day_note;}
-   else if(ri&&ri.hasRange&&!ri.splitByDay){$('dayn').style.display='block';$('dayn').innerHTML='Combined day + season range: Sat '+money(ri.hi)+' · Fri/Sun '+money(ri.mid)+' · Mon–Thu '+money(ri.lo);}
+   else if(ri?.combined){$('dayn').style.display='block';$('dayn').textContent='The source gives one rental range. Ask for your date’s rate.';}
    else{$('dayn').style.display='none';}}
   const curMin=c.rows.find(r=>r.x&&(r.x.min||r.l.id==='fnb_minimum'));
   const mb=$('fnb-box');
@@ -250,7 +249,7 @@ function draw(){
     if(curMin&&curMin.x&&curMin.x.target&&curMin.x.dayOk){
       const tgt=curMin.x.target,fb=curMin.x.fnbBase||0,gap=curMin.x.amt||0;
       const pct=Math.min(100,Math.round((fb/tgt)*100));
-      const dn={sat:'Saturday',fs:'Fri / Sun',mt:'Mon–Thu'}[S.day];
+      const dn=dayLabel();
       if(gap>0){
         mb.innerHTML='<div class="fnb-card gap"><div class="fnb-hdr"><span class="fnb-title"><b>Food &amp; Beverage Minimum:</b> '+money(tgt)+' required ('+dn+')</span><span class="fnb-badge gap">+'+money(gap)+' shortfall fee</span></div><div class="fnb-bar-wrap"><div class="fnb-bar" style="width:'+pct+'%"></div></div><div class="fnb-meta"><span><b>Your catering &amp; bar spend:</b> '+money(fb)+' ('+T()+' guests)</span><span><b>Shortfall gap:</b> '+money(gap)+' to reach '+money(tgt)+'</span></div><div class="fnb-tip">💡 <b>How it works:</b> The '+money(tgt)+' minimum includes your food and drinks. Because your current choices total '+money(fb)+', a '+money(gap)+' shortfall fee is added to reach the required floor. Upgrading food or adding drinks reduces this fee dollar-for-dollar.</div></div>';
       } else {
@@ -258,7 +257,7 @@ function draw(){
       }
     } else if(curMin&&curMin.x&&curMin.x.ownAsk&&curMin.x.target&&curMin.x.dayOk){
       const tgt=curMin.x.target;
-      const dn={sat:'Saturday',fs:'Fri / Sun',mt:'Mon–Thu'}[S.day];
+      const dn=dayLabel();
       mb.innerHTML='<div class="fnb-card gap"><div class="fnb-hdr"><span class="fnb-title"><b>Food &amp; Beverage Minimum:</b> '+money(tgt)+' ('+dn+')</span><span class="fnb-badge gap">Ask if floor applies to outside caterers</span></div><div class="fnb-tip" style="border-top:0;margin-top:0;padding-top:0">💡 With your own caterer selected, confirm with the venue whether its '+money(tgt)+' minimum still applies, or pick a venue food package above to calculate the exact shortfall.</div></div>';
     } else {
       mb.innerHTML='';
@@ -319,7 +318,7 @@ function showPics(o){const key=o?o.name:'';if(showPics.k===key)return;showPics.k
   $('picsrc').innerHTML=c;}
 
 if(D.cake_fixed){$('cakebox').innerHTML='<label>Wedding cake</label><div class="hfix" style="display:block">'+D.cake_fixed+'</div>';S.cake=1;}
-if(D.seasons){$('seasonbox').style.display='';$('season').innerHTML=D.seasons.map((z,i)=>'<button data-v="'+z.id+'"'+(i===(D.season_default||0)?' class="on"':'')+'>'+z.name+'</button>').join('');S.season=D.seasons[D.season_default||0].id;seg('season','season');if(D.season_note){$('seasonn').style.display='block';$('seasonn').innerHTML=D.season_note;}}
+if(D.seasons?.length){const selected=D.seasons[D.season_default||0];$('season').innerHTML=D.seasons.map(z=>'<button data-v="'+z.id+'"'+(z===selected?' class="on"':'')+'>'+z.name+'</button>').join('');S.season=selected.id;seg('season','season');if(D.season_note){$('seasonn').style.display='block';$('seasonn').innerHTML=D.season_note;}}
 if(D.day_note){$('dayn').style.display='block';$('dayn').innerHTML=D.day_note;}
 if(D.cer_note)$('cern').innerHTML=D.cer_note;S.cer=1;
 function fixHours(t){['h','hs','hx','hl'].forEach(i=>$(i).style.display='none');$('hfix').style.display='block';$('hfix').innerHTML=t;}

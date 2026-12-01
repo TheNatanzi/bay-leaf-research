@@ -162,7 +162,7 @@ a,.hdr,.srcs li,.notes li,.facts li{overflow-wrap:anywhere}html,body{overflow-x:
   <div class="spbox"><label>Space <span>cheapest that fits · tap to compare</span></label><div class="opts" id="opts"></div></div>
   <div><label>Hours with guests <span id="hv"></span></label><input id="h" type="range" min="3" max="10" step="0.5" value="6"><div class="strip" id="hs"></div><div class="sx" id="hx"></div><div class="lock" id="hl"></div><div class="hfix" id="hfix"></div></div>
   <div><label>Day</label><div class="seg" id="day"><button data-v="sat" class="on">Saturday</button><button data-v="fs">Fri / Sun</button><button data-v="mt">Mon–Thu</button></div><div class="hfix" id="dayn"></div></div>
-  <div id="seasonbox" style="display:none"><label>Season</label><div class="seg" id="season"></div><div class="hfix" id="seasonn"></div></div>
+  <div id="seasonbox" style="display:none"><label>Date range</label><div class="seg" id="season"></div><div class="hfix" id="seasonn"></div></div>
   <div><label>Ceremony and reception</label><div class="hfix" id="cern" style="display:block"></div></div>
   <div id="cakebox"><label>Wedding cake</label><div class="seg" id="cake"><button data-v="1" class="on">On</button><button data-v="0">Off</button></div></div>
 </div>
@@ -190,7 +190,7 @@ a,.hdr,.srcs li,.notes li,.facts li{overflow-wrap:anywhere}html,body{overflow-x:
  const msg=t=>{document.getElementById('nm').textContent=t;};
  if(!pid){msg('Pick a venue on the venue list first.');return;}
  try{const C=await fetch('common.json',{cache:'no-cache'}).then(r=>r.json());if(C.moved&&C.moved[pid])pid=C.moved[pid];
-  const V=await fetch('d/'+pid.slice(-2)+'.json').then(r=>r.json());const v=V[pid];if(!v){msg('Venue not found: '+pid);return;}
+  const V=await fetch('d/'+pid.slice(-2)+'.json?b='+C.built).then(r=>r.json());const v=V[pid];if(!v){msg('Venue not found: '+pid);return;}
   const L=C.lines.slice();(v.lines_add||[]).forEach(a=>{const i=L.findIndex(x=>x.id===a.after);L.splice(i+1,0,a.l);});window.__D=Object.assign({dfinal:C.dfinal,PS:C.PS},v,{lines:L});
   try{const F=await fetch(C.facts_path+pid.slice(-2)+'.json').then(r=>r.json());window.__D.allfacts=(F[pid]||{}).f||{};window.__D.sm=(F[pid]||{}).sm||[];window.__D.fn=(F[pid]||{}).fn||0;}catch(e){}
   window.__D.pid=pid;window.__D.f_all_path=C.facts_path.replace(/d\/$/,'f/');
