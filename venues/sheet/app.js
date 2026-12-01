@@ -48,6 +48,7 @@ for(const [kind, entry] of Object.entries(D.barpkgs||{})){
 function line(l,o){const x0=line0(l,o);if(x0&&!x0.src&&x0.st!=='unk'&&D.facts[l.id]){const f=D.facts[l.id];x0.src=(f&&(f.src||(f.byopt&&((f.byopt[o.id]||{}).src))))||D.src_default;}return x0;}
 function line0(l,o){
   const g=D.kids?S.g:T(),end=START+S.h; let f=D.facts[l.id]; if(f&&f.byopt) f=f.byopt[o.id]||f.other||null;
+  if(l.id==='fnb_minimum'&&o.unlinked_minimum)return {st:'req',why:'Food and beverage minimum needs confirmation for this room and date',q:o.rent_q,src:o.rent_src,amt:null,miss:1};
   if(['ceremony_fee','flip_fee'].includes(l.id)&&!S.cer) return {st:'na',why:'Ceremony switch is off'};
   if(['wedding_cake','cake_cutting'].includes(l.id)&&!S.cake) return {st:'na',why:'Cake switch is off'};
   if(['bartenders','bar_alcohol','corkage','liquor_liability'].includes(l.id)&&S.alc==='none') return {st:'na',why:'Alcohol set to none'};
