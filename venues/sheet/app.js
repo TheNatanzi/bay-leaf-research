@@ -39,7 +39,7 @@ function psCalc(spec,pre){const P=(D.PS||{})[spec.k];if(D.abroad)return {st:'unk
   return {st:'own',why:(pre?pre+' · ':'')+(spec.note?spec.note+': ':'')+money2(rate)+(n>1||spec.n?' × '+n+lbl:'')+(spec.per_h?' × '+S.h+' h':'')+(P.hi!=null&&P.hi!==P.lo?' (sheet range '+money2(P.lo)+'–'+money2(P.hi)+')':''),q:P.q,amt:rate*n*hrs,src:'ours'};}
 $('g').oninput=e=>{const m=D.bigmax-S.k;S.g=Math.min(+e.target.value,m);e.target.value=S.g;S.pick=null;draw()};$('k').oninput=e=>{S.k=Math.min(+e.target.value,D.bigmax-+$('g').min);e.target.value=S.k;if(S.g+S.k>D.bigmax){S.g=D.bigmax-S.k;$('g').value=S.g;}S.pick=null;draw()};$('h').oninput=e=>{S.h=+e.target.value;S.xbHand=0;draw()};
 $('gn').onchange=e=>{S.g=Math.max(1,Math.round(+e.target.value||0));$('g').value=Math.min(S.g,+$('g').max);S.pick=null;draw();};
-const CH={inc:['inc','Included'],venue:['venue','Venue price'],own:['own','Your price'],req:['req','Required'],unk:['unk','Unknown'],na:['na','Not needed'],apart:['apart','Paid early'],flag:['flagc','Label']};
+const CH={inc:['inc','Included'],venue:['venue','Venue price'],own:['own','Your price'],req:['req','Required'],unk:['unk','Needs confirmation'],na:['na','Not needed'],apart:['apart','Paid early'],flag:['flagc','Label']};
 const START=D.start||18;
 for(const [kind, entry] of Object.entries(D.barpkgs||{})){
   if(Array.isArray(entry))continue;
@@ -252,7 +252,7 @@ function draw(){
   if(cur&&!cur.fits){S.pick=null;cur=R.find(r=>r.o.id===auto);}
   // option cards
   $('opts').innerHTML=R.map(r=>{const o=r.o,end=START+S.h,ri=!o.rent_unknown?rentInfo(o):null;let tags='';
-    if(!avail(o)) tags+='<span class="tag red">Not offered this day</span>';else if(o.max_unknown) tags+='<span class="tag">Capacity unknown</span>';else if(!r.fits) tags+='<span class="tag red">Too small: max '+o.max+'</span>';
+    if(!avail(o)) tags+='<span class="tag yel">Rate and availability need confirmation</span>';else if(o.max_unknown) tags+='<span class="tag">Capacity needs confirmation</span>';else if(!r.fits) tags+='<span class="tag red">Too small: max '+o.max+'</span>';
     else tags+='<span class="tag">Fits '+o.max+'</span>';
     if(r.fits&&dateQuote(o)) tags+='<span class="tag yel">Rent by quote</span>';
     if(r.fits&&r.o.id===auto&&!dateQuote(o)) tags+='<span class="tag">Cheapest that fits</span>';
