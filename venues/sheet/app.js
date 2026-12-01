@@ -8,12 +8,14 @@ const wholeDollars=new Intl.NumberFormat('en-US',{maximumFractionDigits:0});
 const dollarCents=new Intl.NumberFormat('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
 const money=n=>{const amount=cents(n);return '$'+(amount%100?dollarCents:wholeDollars).format(amount/100);};
 const clock=x=>{x=((x%24)+24)%24;if(x===0)return 'midnight';if(x===12)return 'noon';const hh=Math.floor(x),mm=Math.round((x-hh)*60);return ((hh%12)||12)+(mm?':'+String(mm).padStart(2,'0'):'')+(hh<12?' am':' pm');};
-function seg(id,key){$(id).querySelectorAll('button').forEach(b=>b.onclick=()=>{$(id).querySelectorAll('button').forEach(x=>x.classList.remove('on'));b.classList.add('on');const v=b.dataset.v;if(key==='day'){S.rentDay=v;S.day=v==='fri'||v==='sun'?'fs':v;}else{S[key]=isNaN(+v)?v:+v;}draw();});}
-if(D.separate_weekend_rent)$('day').innerHTML='<button data-v="sat" class="on">Saturday</button><button data-v="fri">Friday</button><button data-v="sun">Sunday</button><button data-v="mt">Mon–Thu</button>';
+const DAY_LABELS={sat:'Saturday',fs:'Fri / Sun',fri:'Friday',sun:'Sunday',mt:'Mon–Thu',mon:'Monday',tue:'Tuesday',wed:'Wednesday',thu:'Thursday'};
+function seg(id,key){$(id).querySelectorAll('button').forEach(b=>b.onclick=()=>{$(id).querySelectorAll('button').forEach(x=>x.classList.remove('on'));b.classList.add('on');const v=b.dataset.v;if(key==='day'){S.rentDay=v;S.day=['fri','sun'].includes(v)?'fs':['mon','tue','wed','thu'].includes(v)?'mt':v;}else{S[key]=isNaN(+v)?v:+v;}draw();});}
+if(D.rental_days)$('day').innerHTML=D.rental_days.map(day=>'<button data-v="'+day+'"'+(day==='sat'?' class="on"':'')+'>'+DAY_LABELS[day]+'</button>').join('');
+else if(D.separate_weekend_rent)$('day').innerHTML='<button data-v="sat" class="on">Saturday</button><button data-v="fri">Friday</button><button data-v="sun">Sunday</button><button data-v="mt">Mon–Thu</button>';
 seg('day','day');seg('cake','cake');
 const rateOf=p=>p.base?(p.base[S.day]??null):(p.rate&&typeof p.rate==='object'?(p.rate[S.day]??null):p.rate);
 const tierOf=o=>(o.tiers||[]).find(t=>(t.lo==null||S.h>=t.lo)&&(t.hi==null||S.h<=t.hi));
-const dayLabel=()=>({sat:'Saturday',fs:'Fri / Sun',fri:'Friday',sun:'Sunday',mt:'Mon–Thu'})[S.rentDay||S.day];
+const dayLabel=()=>DAY_LABELS[S.rentDay||S.day];
 const seasonRent=o=>o.rent?.[S.season];
 const rentInfo=o=>{if(o.rent_unknown)return null;const tier=tierOf(o);
   const low=tier?.rent||seasonRent(o)||o.rent;
@@ -71,6 +73,11 @@ function line0(l,o){
       const oh=Math.ceil(START+S.h-o.end-1e-9);if(o.ot_hr||o.ot_half)return {st:'venue',why:oh+' h past '+clock(o.end)+' × '+(o.ot_hr?money(o.ot_hr)+' per hour':money(o.ot_half)+' per half hour'),q:o.ot_q,amt:o.ot_hr?oh*o.ot_hr:oh*2*o.ot_half,src:o.ot_src};
       return {st:'venue',why:(START+S.h-o.end)+' h past '+clock(o.end)+(o.end_max!=null?' (allowed to '+clock(o.end_max)+')':'')+' · price: ask',q:o.ot_q,amt:null,miss:1,src:o.ot_src};}
     if(S.h<=o.block) return {st:'na',why:'Fits the venue\'s '+o.block+'-hour block'+(o.block_note?' ('+o.block_note+')':''),q:o.ot_q,src:o.ot_src};
+    if(o.ot_hr_byday){
+      const hours=S.h-o.block,rate=o.ot_hr_byday[S.rentDay||S.day];
+      if(!Number.isInteger(hours)||!Number.isFinite(rate))return {st:'req',why:'Additional time needs confirmation for the selected booking',src:o.ot_src,amt:null,miss:1};
+      return {st:'venue',why:hours+' added hour(s) × '+money(rate),src:o.ot_src,amt:hours*rate};
+    }
     if(o.ot_hr){const hh=Math.ceil(S.h-o.block-1e-9);return {st:'venue',why:hh+' h past the '+o.block+'-hour block × '+money(o.ot_hr)+' per hour'+(o.block_note?' ('+o.block_note+')':''),q:o.ot_q,amt:hh*o.ot_hr,src:o.ot_src};}
     if(!o.ot_half)return {st:'venue',why:(S.h-o.block)+' h past the '+o.block+'-hour block'+(o.block_note?' ('+o.block_note+')':'')+' · price: ask',q:o.ot_q,amt:null,miss:1,src:o.ot_src};
     const halves=(S.h-o.block)*2; return {st:'venue',why:(S.h-o.block)+' hour(s) past the '+o.block+'-hour block = '+halves+' × '+money(o.ot_half)+' per half hour'+(o.ot_note?'. '+o.ot_note:''),q:o.ot_q,amt:halves*o.ot_half};
@@ -100,7 +107,8 @@ function line0(l,o){
     case 'pct': return {st:'venue',pct:f.pct,on:f.on,why:f.note,q:f.q};
     case 'min': return {st:'venue',min:f,q:f.q};
     case 'ocf': return ownFood()?{st:'venue',why:'Outside-caterer fee: '+money(f.rate)+' × '+g+' guests',q:f.q,amt:f.rate*g,src:f.src}:{st:'na',why:'Only when you bring your own caterer',q:f.q};
-    case 'apart': return f.days&&!f.days.includes(S.day)?{st:'unk',why:'Deposit needs confirmation for the selected day'}:{st:'apart',why:f.note,q:f.q,amt:f.amt,apart:1};
+    case 'apart': return f.days&&!f.days.includes(S.day)?{st:'unk',why:'Deposit needs confirmation for the selected day'}:{st:'apart',why:f.note,q:f.q,amt:f.amt,pctRent:f.pct_rent,apart:1};
+    case 'guard': {const guards=Math.ceil(T()/f.per);return rentOf(o)==null?{st:'req',why:'Security cost needs confirmation for this booking',src:f.src,amt:null,miss:1}:{st:'venue',amt:guards*S.h*f.rate,why:guards+' guard(s) × '+S.h+' event hours × '+money(f.rate)+'. Final staffing hours need confirmation.',src:f.src};}
     case 'flag': return {st:'flag',why:f.note,q:f.q};
     case 'req': return f.ps?Object.assign(psCalc(f.ps,f.note),{req:1}):{st:'req',why:f.note+' · price unknown',q:f.q,amt:null,miss:1};
     case 'ps': if(f.only_own&&!ownFood())return {st:'unk',why:f.off||'Not stated'};if(l.id==='catering_dessert'&&S.cake)return {st:'na',why:'Off while the cake switch is on (cake is the dessert)'};return psCalc(f.ps||f,f.pre);
@@ -150,6 +158,11 @@ function cost(o){
   rows.forEach(({l,x})=>{if(x.amt&&Number.isFinite(x.amt)&&!x.apart&&!x.out&&x.pct===undefined){base+=x.amt;if(x.svc)svcBase+=(x.svc_amt??x.amt);if(x.tax)taxBase+=(x.svc_amt??x.amt);if(['venue_rent','overtime'].includes(l.id))rentBase+=x.amt;if(['bar_alcohol','xbar'].includes(l.id))barBase+=x.amt;}});
   rows.forEach(({x})=>{
     if(x.pct!==undefined){const b=x.on==='rent'?rentBase:x.on==='all'?base:x.on==='tax'?taxBase:x.on==='bar'?barBase:svcBase;x.amt=b*x.pct/100;x.why=x.pct+'% of '+money(b)+' ('+x.why+')';}
+    if(x.pctRent!==undefined){
+      const roomRent=rows.find(({l})=>l.id==='venue_rent')?.x,extra=rows.find(({l})=>l.id==='overtime')?.x;
+      x.amt=roomRent?.amt==null||extra?.miss?null:rentBase*x.pctRent/100;
+      if(x.amt==null)x.miss=1;
+    }
   });
   // service charge is taxed? not stated -> tax on packages only
   const FNB=['catering_food','catering_dessert','bar_alcohol','xbar','cake_cutting'];let fnbBase=0;rows.forEach(({l,x})=>{if(x.amt&&!x.apart&&!x.out&&x.st==='venue'&&(FNB.includes(l.id)||l.id.startsWith('add-')))fnbBase+=x.amt;});
