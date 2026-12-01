@@ -500,9 +500,15 @@ function extras(){if(!D.kids&&!(D.notes||[]).some(n=>n.kid))(D.notes=D.notes||[]
   $('acts').innerHTML=b;}
 function tab(w){['price','detail'].forEach(x=>{$('tab-'+x).hidden=x!==w;document.querySelector('.tabs [data-t='+x+']').classList.toggle('on',x===w);});}
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>tab(b.dataset.t));
-header();detail();extras();if(D.test_case)$('testcase').textContent=' · test: '+D.test_case;
-if(!(D.barpkgs||{})[S.alc])S.alc=D.no_alcohol?'none':(D.barpkgs&&Object.keys(D.barpkgs).length?Object.keys(D.barpkgs).sort((a,b)=>a==='full'?-1:1)[0]:(D.byo&&D.byo.allowed&&D.byo.default!==false?'byo':'venue'));
-draw();
+header();detail();
+if(D.closed_at_address){
+  document.querySelector('.tabs [data-t=price]').hidden=true;
+  tab('detail');
+}else{
+  extras();if(D.test_case)$('testcase').textContent=' · test: '+D.test_case;
+  if(!(D.barpkgs||{})[S.alc])S.alc=D.no_alcohol?'none':(D.barpkgs&&Object.keys(D.barpkgs).length?Object.keys(D.barpkgs).sort((a,b)=>a==='full'?-1:1)[0]:(D.byo&&D.byo.allowed&&D.byo.default!==false?'byo':'venue'));
+  draw();
+}
 
 // citation links: scroll to the source without touching the page address (the #v= venue id must stay)
 document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[href^="#"]');if(!a)return;const id=a.getAttribute('href').slice(1);if(/^(v|id)=/.test(id))return;
