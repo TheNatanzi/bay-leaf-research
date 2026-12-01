@@ -66,7 +66,7 @@ function autosave(el,kind,key){
     timers[kind+id]=setTimeout(async()=>{try{await add(id,kind,{body:el.value});status(id,'Saved')}catch(e){status(id,'Not saved. Check your connection and try again.',1)}},900)});
 }
 async function load(){
-  const r=await fetch(URL_+'?select=item,kind,decision,body,who,created_at&order=id.desc&limit=1000',{headers:H});
+  const r=await fetch(URL_+'?select=item,kind,decision,body,who,created_at&or=(item.like.reply-*,item.like.first-*)&order=id.desc&limit=1000',{headers:H});
   if(!r.ok)throw new Error('load');
   const rows=await r.json(),seen={};
   for(const x of rows){try{const k=x.item+'|'+x.kind;if(seen[k]||!document.getElementById(x.item))continue;seen[k]=1;

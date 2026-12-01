@@ -422,3 +422,32 @@ document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest
   else{const st=(O[3]&&O[3].length)?O[3]:[[O[0],O[1],O[2]]];el.innerHTML=st.map((x,i)=>'<span class="cp '+x[0]+(i===st.length-1?' cur':'')+'">'+x[1]+dt(x[2])+'</span>').join('<span class="cpa">&rarr;</span>');}}
   const b=document.getElementById('back');if(b)b.onclick=e=>{try{const r=document.referrer?new URL(document.referrer):null,L=new URL('../',location.href);
     if(r&&r.origin===L.origin&&r.pathname===L.pathname&&history.length>1){e.preventDefault();history.back();}}catch(_){}};})();
+
+// 1-10 Beauty score (shared with the main venue menu via localStorage + Supabase)
+(function(){
+  const box=document.getElementById('beauty-bar'),pid=D.pid||D.id||D.name;if(!box||!pid)return;
+  const SB_URL='https://yljcbdxvnkfrwvelypfu.supabase.co/rest/v1/bayleaf_approvals',SB_KEY='sb_publishable_KHUncBSO4RrvAhT08p0-vg_imPKEvsj',SB_H={apikey:SB_KEY,Authorization:'Bearer '+SB_KEY,'Content-Type':'application/json'};
+  const readB=()=>{try{return JSON.parse(localStorage.getItem('bl_beauty_v1')||'{}')||{}}catch(_){return {}}};
+  const writeB=m=>{try{localStorage.setItem('bl_beauty_v1',JSON.stringify(m))}catch(_){}};
+  let cur=readB()[pid]||null,note='';
+  const tier=v=>v>=8?'hi':v>=5?'mid':'lo';
+  function render(){
+    let h='<span class="blbl">Beauty score:</span><div class="bnum">';
+    for(let v=1;v<=10;v++)h+='<button type="button" data-v="'+v+'" class="'+(cur===v?'on '+tier(v):'')+'">'+v+'</button>';
+    if(cur)h+='<button type="button" data-v="0" class="bclr">Clear</button>';
+    h+='</div><span class="bstat '+(cur?tier(cur):'none')+'">'+(cur?cur+' / 10'+(note?' · '+note:''):'Tap 1–10 to rate')+'</span>';
+    box.innerHTML=h;
+    box.querySelectorAll('button').forEach(btn=>btn.onclick=async()=>{
+      const v=+btn.dataset.v;cur=(v>=1&&v<=10&&v!==cur)?v:null;
+      const m=readB();if(cur)m[pid]=cur;else delete m[pid];writeB(m);
+      note='Saving…';render();
+      try{const r=await fetch(SB_URL,{method:'POST',headers:{...SB_H,Prefer:'return=minimal'},body:JSON.stringify({item:'b-'+pid,kind:'draft',who:'Medi',body:cur?String(cur):'clear'})});note=r.ok?'Saved ✓':'Saved on device'}catch(_){note='Saved on device'}
+      render();
+    });
+  }
+  render();
+  fetch(SB_URL+'?select=body&item=eq.b-'+encodeURIComponent(pid)+'&kind=eq.draft&order=id.desc&limit=1',{headers:SB_H}).then(r=>r.ok?r.json():[]).then(rows=>{
+    if(!rows||!rows.length)return;const x=rows[0].body,n=x==='clear'?null:+x;
+    if((n===null&&cur!==null)||(n>=1&&n<=10&&n!==cur)){cur=n;const m=readB();if(cur)m[pid]=cur;else delete m[pid];writeB(m);render();}
+  }).catch(()=>{});
+})();
