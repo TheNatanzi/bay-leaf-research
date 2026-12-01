@@ -347,12 +347,12 @@ function spacesBlock(){const X=D.spaces_list;if(!X||!X.length)return '';const e=
     else h+='<div class="sph0">No photo of this space found yet</div>';
     h+='</div>';});
   return h+'</div>';}
-function isWedgewood(){if(D.operator)return D.operator;const s=JSON.stringify([D.hdr,(D.options||[]).map(x=>x.name),(D.sources||[]).map(x=>x.url||x.name)]).toLowerCase();return (s.includes('wedgewoodweddings.com')||s.includes('by wedgewood')||((D.hdr&&D.hdr.name||'').toLowerCase().includes('wedgewood')))?'Wedgewood Weddings':null;}
+function operatorOf(){if(D.operator)return {n:D.operator,note:D.operator_note||('Separate venue whose wedding packages and event inquiries are operated by '+D.operator)};const s=JSON.stringify([D.hdr,(D.options||[]).map(x=>x.name),(D.sources||[]).map(x=>x.url||x.name)]).toLowerCase();return (s.includes('wedgewoodweddings.com')||s.includes('by wedgewood')||((D.hdr&&D.hdr.name||'').toLowerCase().includes('wedgewood')))?{n:'Wedgewood Weddings',note:'Separate venue whose wedding packages, catering, and event inquiries are operated by Wedgewood Weddings'}:null;}
 function detail(){const F=D.dfinal,V=D.dval||{},S={contact:'Contact',find:'We find it',first:'Ask in the first email',last:'Ask only in the last email'};
   const SRC={venue:'Venue said',google:'Google',ours:'Our data',calc:'Worked out',abc:'State licence record'};
   const rows=F.rows,filled=rows.filter(r=>V[r.id]).length,ask1=rows.filter(r=>r.stage==='first'&&!V[r.id]).length;const PRIV=D.public?'<span class="dash">In the private copy</span>':null;
-  const op=isWedgewood();
-  const opHtml=op?'<h3 class="dh">Operator / Management</h3><div class="dl"><div class="dr"><div class="dk">Wedding &amp; event operator</div><div class="dv"><b>'+op+'</b> — separate venue whose wedding packages, catering, and event inquiries are operated by Wedgewood Weddings <span class="chip src">Our data</span></div></div></div>':'';
+  const op=operatorOf();
+  const opHtml=op?'<h3 class="dh">Operator / Management</h3><div class="dl"><div class="dr"><div class="dk">Wedding &amp; event operator</div><div class="dv"><b>'+op.n+'</b> — '+op.note+' <span class="chip src">Our data</span></div></div></div>':'';
   let h='<div class="dsum"><b>'+filled+'/'+rows.length+'</b> filled · first email asks <b>'+ask1+'</b> · last email <b>'+rows.filter(r=>r.stage==='last'&&!V[r.id]).length+'</b></div>'+opHtml+spacesBlock();
   ['contact','find','first','last'].forEach(st=>{if(st==='find')h+=docsBlock();h+='<h3 class="dh">'+S[st]+'</h3><div class="dl">';
     rows.filter(r=>r.stage===st).forEach(r=>{const v=V[r.id];
@@ -433,7 +433,7 @@ function extras(){if(!D.kids&&!(D.notes||[]).some(n=>n.kid))(D.notes=D.notes||[]
   );
   b += '<span class="pol ' + (fPol.includes('Unknown') ? 'pol-unknown' : 'pol-food') + '">' + fPol + '</span>';
   b += '<span class="pol ' + (aPol.includes('Unknown') ? 'pol-unknown' : 'pol-alc') + '">' + aPol + '</span>';
-  if(isWedgewood()) b += '<span class="pol" style="background:#e8eef9;color:#1f4e8c">Wedgewood Weddings</span>';
+  {const op=operatorOf();if(op) b += '<span class="pol" style="background:#e8eef9;color:#1f4e8c">'+op.n+'</span>';}
   $('acts').innerHTML=b;}
 function tab(w){['price','detail'].forEach(x=>{$('tab-'+x).hidden=x!==w;document.querySelector('.tabs [data-t='+x+']').classList.toggle('on',x===w);});}
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>tab(b.dataset.t));
