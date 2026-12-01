@@ -100,7 +100,7 @@ function line0(l,o){
     case 'pct': return {st:'venue',pct:f.pct,on:f.on,why:f.note,q:f.q};
     case 'min': return {st:'venue',min:f,q:f.q};
     case 'ocf': return ownFood()?{st:'venue',why:'Outside-caterer fee: '+money(f.rate)+' × '+g+' guests',q:f.q,amt:f.rate*g,src:f.src}:{st:'na',why:'Only when you bring your own caterer',q:f.q};
-    case 'apart': return {st:'apart',why:f.note,q:f.q,amt:f.amt,apart:1};
+    case 'apart': return f.days&&!f.days.includes(S.day)?{st:'unk',why:'Deposit needs confirmation for the selected day'}:{st:'apart',why:f.note,q:f.q,amt:f.amt,apart:1};
     case 'flag': return {st:'flag',why:f.note,q:f.q};
     case 'req': return f.ps?Object.assign(psCalc(f.ps,f.note),{req:1}):{st:'req',why:f.note+' · price unknown',q:f.q,amt:null,miss:1};
     case 'ps': if(f.only_own&&!ownFood())return {st:'unk',why:f.off||'Not stated'};if(l.id==='catering_dessert'&&S.cake)return {st:'na',why:'Off while the cake switch is on (cake is the dessert)'};return psCalc(f.ps||f,f.pre);
