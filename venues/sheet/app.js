@@ -63,7 +63,7 @@ function line0(l,o){
   if(l.id==='venue_rent'){const r=rentOf(o),ri=rentInfo(o),dn=dayLabel()+(seasonRent(o)?', '+D.seasons.find(z=>z.id===S.season).name:'');
     if(r==null)return o.rent_unknown?{st:'unk',why:'Room rate needs confirmation'}:{st:'unk',why:o.name+', '+dn+' · ask for a quote',q:o.rent_q,src:o.rent_src};
     const tlbl=ri.hi>ri.lo?' · '+money(ri.lo)+'–'+money(ri.hi)+(o.rent_unit==='hr'?'/hr':'')+' published range. Budget uses '+(S.hiPrice?'high':'low')+' end.':'';
-    if(o.rent_unit==='hr'){const hh=Math.max(S.h+(o.rent_pad_h||0),o.rent_min_h||0);return {st:'venue',why:o.name+', '+dn+': '+money(r)+' per hour × '+hh+' h'+(o.rent_pad_h?' ('+S.h+' h event + '+o.rent_pad_h+' h '+(o.rent_pad_note||'wind-down')+')':'')+(o.rent_min_h&&S.h+(o.rent_pad_h||0)<o.rent_min_h?' (minimum '+o.rent_min_h+' h)':'')+tlbl,q:o.rent_q,amt:r*hh,src:o.rent_src};}
+    if(o.rent_unit==='hr'){const hh=Math.max(S.h+(o.rent_pad_h||0),o.rent_min_h||0);return {st:'venue',why:o.name+', '+dn+': '+money(r)+' per hour × '+hh+' h'+(o.rent_pad_h?' ('+S.h+' h event + '+o.rent_pad_h+' h '+(o.rent_pad_note||'wind-down')+')':'')+(o.rent_min_h&&S.h+(o.rent_pad_h||0)<o.rent_min_h?' (minimum '+o.rent_min_h+' h)':'')+tlbl+(o.rent_note?' · '+o.rent_note:''),q:o.rent_q,amt:r*hh,src:o.rent_src};}
     const st=o.rent_step,ex=st&&g>st.over?Math.ceil((g-st.over)/st.per)*st.amt:0;
     return {st:'venue',why:o.name+', '+dn+tlbl+(o.rent_note?' · '+o.rent_note:'')+(st?' (≤'+st.over+' guests)'+(ex?' + '+money(ex)+' ('+(g-st.over)+' over, '+money(st.amt)+' per '+st.per+')':''):''),q:o.rent_q,amt:r+ex,src:o.rent_src,credit_text:o.rent_credit_text};}
   if(l.id==='overtime'){
@@ -347,8 +347,10 @@ function showPics(o){const key=o?o.name:'';if(showPics.k===key)return;showPics.k
   const sp=o&&(D.space_photos||{})[o.photo_key||o.name.replace(/ \(hourly\)$/,'')],own=sp&&sp.photos&&sp.photos.length,G=D.gallery||{},gal=(G.photos||[]).length,home=D.photos&&D.photos.length>1?D.photos[0]:(gal?((G.pages||[])[0]||G.photos[0].found_on||G.photos[0].url):null);
   const byUrl=new Map();
   for(const p of own?sp.photos:[])byUrl.set(p.url,{u:p.url,t:p.label||o.name,h:sp.page_url||p.found_on||p.url,section:p.section});
-  for(const p of G.photos||[])if(p?.url)byUrl.set(p.url,{...byUrl.get(p.url),u:p.url,t:p.label||'',h:p.found_on||home,section:p.section||byUrl.get(p.url)?.section});
-  for(const u of D.photos?.slice(1)||[])if(!byUrl.has(u))byUrl.set(u,{u,t:'',h:home});
+  if(!sp){
+    for(const p of G.photos||[])if(p?.url)byUrl.set(p.url,{u:p.url,t:p.label||'',h:p.found_on||home,section:p.section});
+    for(const u of D.photos?.slice(1)||[])if(!byUrl.has(u))byUrl.set(u,{u,t:'',h:home});
+  }
   const list=[...byUrl.values()], sections=$('photo-sections');
   const groups=[...new Set(list.map(p=>p.section).filter(Boolean))];
   function photos(section){
@@ -367,8 +369,9 @@ function showPics(o){const key=o?o.name:'';if(showPics.k===key)return;showPics.k
   photos('');
   let c='';if(own)c='<b>'+o.name+'</b>';else if(home)c='Venue photos';
   if(sp&&sp.page_url)c+=(c?' · ':'')+'<a href="'+sp.page_url+'" target="_blank">See '+o.name+' photos</a>';
-  if(sp&&!own)c+=(c?' · ':'')+'No photos of this space found; see link';
-  if(own&&list.length>own)c+=' · then venue photos';if(home)c+=' · <a href="'+home+'" target="_blank">'+home.replace(/^https?:\/\/(www\.)?/,'').replace(/\/$/,'').slice(0,40)+'</a>';
+  if(o&&!own)c+=(c?' · ':'')+'Room photos need confirmation';
+  if(own&&!sp.photos.every(p=>p.checked||p.packet_match))c+=' · Room match needs confirmation';
+  if(home)c+=(c?' · ':'')+'<a href="'+home+'" target="_blank">'+home.replace(/^https?:\/\/(www\.)?/,'').replace(/\/$/,'').slice(0,40)+'</a>';
   $('picsrc').innerHTML=c;
   if(G.album_url&&/^https:\/\//.test(G.album_url)){
     const link=document.createElement('a');link.href=G.album_url;link.target='_blank';link.rel='noopener';link.textContent=G.album_label||'More venue albums';$('picsrc').append(' · ',link);
@@ -385,7 +388,7 @@ function header(){const h=D.hdr;$('nm').textContent=h.name;document.title=h.name
   if(rv.length){const n=rv.reduce((a,x)=>a+x.count,0),avg=rv.reduce((a,x)=>a+x.rating*x.count,0)/n;
     r='<span class="stars">★ '+avg.toFixed(1)+'</span> <span>('+n.toLocaleString()+' reviews)</span> <span class="rsrc">'+all.map(x=>x.src+' '+x.rating+' ('+x.count+(x.exclude?', '+x.exclude:'')+')').join(' · ')+(h.review_note?' · '+h.review_note:'')+'</span>';}
   else r='<span class="rsrc">Reviews: not collected yet</span>';
-  $('hdr').innerHTML='<span>'+h.city+'</span>'+(h.site?'<a href="'+h.site+'" target="_blank">'+h.site.replace(/^https?:\/\/(www\.)?/,'').replace(/\/$/,'')+'</a>':'<span class="rsrc">No website on record</span>')+r;}
+  $('hdr').innerHTML='<span>'+h.city+'</span>'+(D.closed_at_address?'<span class="rsrc">Closed at this address</span>':h.site?'<a href="'+h.site+'" target="_blank">'+h.site.replace(/^https?:\/\/(www\.)?/,'').replace(/\/$/,'')+'</a>':'<span class="rsrc">No website on record</span>')+r;}
 function docsBlock(){const X=D.docs;if(!X)return '';let h='<h3 class="dh">Documents</h3><div class="dl">';
   X.docs.filter(x=>!(D.public&&x.private)).forEach(x=>{const L=[];
     if(x.url)L.push('<a href="'+x.url+'" target="_blank">Original</a>');
@@ -398,9 +401,12 @@ function docsBlock(){const X=D.docs;if(!X)return '';let h='<h3 class="dh">Docume
 function spacesBlock(){const X=D.spaces_list;if(!X||!X.length)return '';const e=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
   let h='<h3 class="dh">Spaces</h3><div class="spl">';
   X.forEach(s=>{h+='<div class="spi"><b>'+e(s.n)+'</b>'+(s.cap?' · '+Number(s.cap).toLocaleString()+' guests':'')+(s.use?' · '+e(s.use):'')+(s.src?sup(s.src):'');
-    if(s.ph&&s.ph.length)h+='<div class="sph">'+s.ph.map(u=>'<a href="'+e(u)+'" target="_blank" rel="noopener"><img src="'+e(u)+'" loading="lazy" referrerpolicy="no-referrer" alt="'+e(s.n)+'" onerror="this.parentNode.remove()"></a>').join('')+'</div>';
-    else if(s.link)h+='<div class="sph0">No photo found yet · <a href="'+e(s.link)+'" target="_blank" rel="noopener">space page</a></div>';
-    else h+='<div class="sph0">No photo of this space found yet</div>';
+    if(s.ph&&s.ph.length){
+      const sources=(D.space_photos||{})[s.n]?.photos||[];
+      h+='<div class="sph">'+s.ph.map(u=>'<a href="'+e(u)+'" target="_blank" rel="noopener"><img src="'+e(u)+'" loading="lazy" referrerpolicy="no-referrer" alt="'+e(s.n)+'" onerror="this.parentNode.remove()"></a>').join('')+'</div>';
+      if(!s.ph.every(u=>sources.some(p=>p.url===u&&(p.checked||p.packet_match))))h+='<div class="sph0">Room match needs confirmation</div>';
+    }else if(s.link)h+='<div class="sph0">Room photos need confirmation · <a href="'+e(s.link)+'" target="_blank" rel="noopener">space page</a></div>';
+    else h+='<div class="sph0">Room photos need confirmation</div>';
     h+='</div>';});
   return h+'</div>';}
 function operatorOf(){if(D.operator)return {n:D.operator,note:D.operator_note||('Separate venue whose wedding packages and event inquiries are operated by '+D.operator)};const s=JSON.stringify([D.hdr,(D.options||[]).map(x=>x.name),(D.sources||[]).map(x=>x.url||x.name)]).toLowerCase();return (s.includes('wedgewoodweddings.com')||s.includes('by wedgewood')||((D.hdr&&D.hdr.name||'').toLowerCase().includes('wedgewood')))?{n:'Wedgewood Weddings',note:'Separate venue whose wedding packages, catering, and event inquiries are operated by Wedgewood Weddings'}:null;}
@@ -409,7 +415,7 @@ function detailEvidence(){
   const topics={event_space:'Event spaces',capacity:'Capacity',hours:'Hours',price:'Pricing',rental_terms:'Rental terms',catering:'Catering',alcohol:'Bar and alcohol',contact:'Contact',other:'Other venue facts'};
   const groups=Object.entries(D.allfacts||{}).filter(([,items])=>Array.isArray(items)&&items.some(x=>x[0]));
   if(!groups.length)return '';
-  return '<h3 class="dh">Sourced venue facts</h3><div class="dl">'+groups.map(([topic,items])=>'<div class="dr"><div class="dk">'+escape(topics[topic]||topic.replace(/_/g,' '))+'</div><div class="dv"><ul>'+items.filter(x=>x[0]).map(([text,,url,source])=>'<li>'+escape(text)+(url&&/^https?:\/\//i.test(url)?' · <a href="'+escape(url)+'" target="_blank" rel="noopener">'+escape(source||'Source')+'</a>':source?' · '+escape(source):'')+'</li>').join('')+'</ul></div></div>').join('')+'</div>';
+  return '<h3 class="dh">Sourced venue facts</h3><div class="dl">'+groups.map(([topic,items])=>'<div class="dr"><div class="dk">'+escape(topics[topic]||topic.replace(/_/g,' '))+'</div><div class="dv"><ul>'+items.filter(x=>x[0]).map(([text,,url,source,date])=>'<li>'+escape(text)+(url&&/^https?:\/\//i.test(url)?' · <a href="'+escape(url)+'" target="_blank" rel="noopener">'+escape(source||'Source')+'</a>':source?' · '+escape(source):'')+(date?' · '+escape(date):'')+'</li>').join('')+'</ul></div></div>').join('')+'</div>';
 }
 function detail(){const F=D.dfinal,V=D.dval||{},S={contact:'Contact',find:'We find it',first:'Ask in the first email',last:'Ask only in the last email'};
   const SRC={venue:'Venue said',google:'Google',ours:'Our data',calc:'Worked out',abc:'State licence record'};
