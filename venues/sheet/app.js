@@ -183,10 +183,10 @@ function pkLabel(x){if(x.own_pp!=null||x.own_ps){const P=x.own_ps&&D.PS&&D.PS[x.
 function renderPk(co){let h='';
   const ri=co&&!co.rent_unknown?rentInfo(co):null;
   if(ri&&ri.hasRange){const tk=rentTierKey(ri),u=co.rent_unit==='hr'?' /hr':'';
-    const opts=[{k:'lo',n:(ri.splitByDay?'Standard day rate':'Off-peak / weekday low end')+' — '+money(ri.lo)+u}];
-    if(ri.mid>ri.lo&&ri.mid<ri.hi)opts.push({k:'mid',n:'Mid-range date estimate — '+money(ri.mid)+u});
-    opts.push({k:'hi',n:'Peak / Saturday high end — '+money(ri.hi)+u});
-    h+='<div class="row"><b>Venue rent</b><div><select data-rtier="1">'+opts.map(x=>'<option value="'+x.k+'"'+(x.k===tk?' selected':'')+'>'+x.n+'</option>').join('')+'</select><div class="pd">Published range: '+money(ri.allLo)+'–'+money(ri.hi)+u+(co.rent_note?' · '+co.rent_note:' · varies by date and season')+sup(co.rent_src||D.src_default)+'</div></div></div>';}
+    const opts=[{k:'lo',n:(ri.splitByDay?'Standard day rate':'Off-peak season / low end')+' — '+money(ri.lo)+u}];
+    if(ri.mid>ri.lo&&ri.mid<ri.hi)opts.push({k:'mid',n:'Mid-season / shoulder estimate — '+money(ri.mid)+u});
+    opts.push({k:'hi',n:'Peak season / high end — '+money(ri.hi)+u});
+    h+='<div class="row"><b>Venue rent (season tier)</b><div><select data-rtier="1">'+opts.map(x=>'<option value="'+x.k+'"'+(x.k===tk?' selected':'')+'>'+x.n+'</option>').join('')+'</select><div class="pd">Venue only published a combined day + season range ('+money(ri.allLo)+'–'+money(ri.hi)+u+'). Day buttons set Sat/Fri-Sun/Mon-Thu; use this to override peak vs off-peak season'+sup(co.rent_src||D.src_default)+'</div></div></div>';}
   Object.entries(D.pkgs||{}).forEach(([id,P])=>{const p=pk(id);
     h+='<div class="row"><b>'+(D.lines.find(l=>l.id===id)||{name:id}).name+'</b><div><select data-pk="'+id+'">'+P.map(x=>'<option value="'+x.id+'"'+(x.id===p.id?' selected':'')+'>'+x.name+' — '+pkLabel(x)+'</option>').join('')+'</select>'+
       '<div class="pd">'+(p.show||p.desc||'')+sup(p.src||D.src_default)+'</div>'+(D.pkg_common_show&&D.pkg_common_show[id]?'<div class="pd"><b>All packages include:</b> '+D.pkg_common_show[id]+sup(D.src_default)+'</div>':'')+(p.note?'<div class="pd">'+p.note+'</div>':'')+'</div></div>';});
@@ -240,6 +240,10 @@ function draw(){
   let f='';
   if(!cur){const big=R.reduce((a,r)=>r.o.max>a.o.max?r:a);cur=big;f+='<div class="flag red">Over capacity: '+T()+' guests; largest space ('+big.o.name+') holds '+(big.o.max_unknown?'an unknown number (not stated)':big.o.max)+'. Figures use it anyway; hidden from the list at this size.</div>';}
   const c=cur.c,o=cur.o,end=START+S.h;renderPk(o);showPics(o);
+  {const ri=!o.rent_unknown?rentInfo(o):null;
+   if(D.day_note){$('dayn').style.display='block';$('dayn').innerHTML=D.day_note;}
+   else if(ri&&ri.hasRange&&!ri.splitByDay){$('dayn').style.display='block';$('dayn').innerHTML='Combined day + season range: Sat '+money(ri.hi)+' · Fri/Sun '+money(ri.mid)+' · Mon–Thu '+money(ri.lo);}
+   else{$('dayn').style.display='none';}}
   const curMin=c.rows.find(r=>r.x&&(r.x.min||r.l.id==='fnb_minimum'));
   const mb=$('fnb-box');
   if(mb){
@@ -343,10 +347,13 @@ function spacesBlock(){const X=D.spaces_list;if(!X||!X.length)return '';const e=
     else h+='<div class="sph0">No photo of this space found yet</div>';
     h+='</div>';});
   return h+'</div>';}
+function isWedgewood(){if(D.operator)return D.operator;const s=JSON.stringify([D.hdr,(D.options||[]).map(x=>x.name),(D.sources||[]).map(x=>x.url||x.name)]).toLowerCase();return (s.includes('wedgewoodweddings.com')||s.includes('by wedgewood')||((D.hdr&&D.hdr.name||'').toLowerCase().includes('wedgewood')))?'Wedgewood Weddings':null;}
 function detail(){const F=D.dfinal,V=D.dval||{},S={contact:'Contact',find:'We find it',first:'Ask in the first email',last:'Ask only in the last email'};
   const SRC={venue:'Venue said',google:'Google',ours:'Our data',calc:'Worked out',abc:'State licence record'};
   const rows=F.rows,filled=rows.filter(r=>V[r.id]).length,ask1=rows.filter(r=>r.stage==='first'&&!V[r.id]).length;const PRIV=D.public?'<span class="dash">In the private copy</span>':null;
-  let h='<div class="dsum"><b>'+filled+'/'+rows.length+'</b> filled · first email asks <b>'+ask1+'</b> · last email <b>'+rows.filter(r=>r.stage==='last'&&!V[r.id]).length+'</b></div>'+spacesBlock();
+  const op=isWedgewood();
+  const opHtml=op?'<h3 class="dh">Operator / Management</h3><div class="dl"><div class="dr"><div class="dk">Wedding &amp; event operator</div><div class="dv"><b>'+op+'</b> — separate venue whose wedding packages, catering, and event inquiries are operated by Wedgewood Weddings <span class="chip src">Our data</span></div></div></div>':'';
+  let h='<div class="dsum"><b>'+filled+'/'+rows.length+'</b> filled · first email asks <b>'+ask1+'</b> · last email <b>'+rows.filter(r=>r.stage==='last'&&!V[r.id]).length+'</b></div>'+opHtml+spacesBlock();
   ['contact','find','first','last'].forEach(st=>{if(st==='find')h+=docsBlock();h+='<h3 class="dh">'+S[st]+'</h3><div class="dl">';
     rows.filter(r=>r.stage===st).forEach(r=>{const v=V[r.id];
       h+='<div class="dr'+(v?'':' miss')+'"><div class="dk">'+r.label+''+'</div>'+
@@ -426,6 +433,7 @@ function extras(){if(!D.kids&&!(D.notes||[]).some(n=>n.kid))(D.notes=D.notes||[]
   );
   b += '<span class="pol ' + (fPol.includes('Unknown') ? 'pol-unknown' : 'pol-food') + '">' + fPol + '</span>';
   b += '<span class="pol ' + (aPol.includes('Unknown') ? 'pol-unknown' : 'pol-alc') + '">' + aPol + '</span>';
+  if(isWedgewood()) b += '<span class="pol" style="background:#e8eef9;color:#1f4e8c">Wedgewood Weddings</span>';
   $('acts').innerHTML=b;}
 function tab(w){['price','detail'].forEach(x=>{$('tab-'+x).hidden=x!==w;document.querySelector('.tabs [data-t='+x+']').classList.toggle('on',x===w);});}
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>tab(b.dataset.t));
