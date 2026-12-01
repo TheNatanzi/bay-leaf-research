@@ -4,7 +4,9 @@ const $=id=>document.getElementById(id);
 const S={g:300,k:0,h:6,alc:'full',day:'sat',cer:1,cake:1,pick:null,pkg:{},add:{},n:{},xb:0,xbHand:0};
 const T=()=>S.g+S.k;
 const cents=n=>{const scaled=Math.abs(n*100);return Math.sign(n)*Math.round(scaled+Number.EPSILON*scaled);};
-const money=n=>{const amount=cents(n);return '$'+(amount/100).toLocaleString('en-US',{minimumFractionDigits:amount%100?2:0,maximumFractionDigits:2});};
+const wholeDollars=new Intl.NumberFormat('en-US',{maximumFractionDigits:0});
+const dollarCents=new Intl.NumberFormat('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const money=n=>{const amount=cents(n);return '$'+(amount%100?dollarCents:wholeDollars).format(amount/100);};
 const clock=x=>{x=((x%24)+24)%24;if(x===0)return 'midnight';if(x===12)return 'noon';const hh=Math.floor(x),mm=Math.round((x-hh)*60);return ((hh%12)||12)+(mm?':'+String(mm).padStart(2,'0'):'')+(hh<12?' am':' pm');};
 function seg(id,key){$(id).querySelectorAll('button').forEach(b=>b.onclick=()=>{$(id).querySelectorAll('button').forEach(x=>x.classList.remove('on'));b.classList.add('on');const v=b.dataset.v;if(key==='day'){S.rentDay=v;S.day=v==='fri'||v==='sun'?'fs':v;}else{S[key]=isNaN(+v)?v:+v;}draw();});}
 if(D.separate_weekend_rent)$('day').innerHTML='<button data-v="sat" class="on">Saturday</button><button data-v="fri">Friday</button><button data-v="sun">Sunday</button><button data-v="mt">Mon–Thu</button>';
@@ -13,7 +15,7 @@ const rateOf=p=>p.base?(p.base[S.day]??null):(p.rate&&typeof p.rate==='object'?(
 const tierOf=o=>(o.tiers||[]).find(t=>(t.lo==null||S.h>=t.lo)&&(t.hi==null||S.h<=t.hi));
 const dayLabel=()=>({sat:'Saturday',fs:'Fri / Sun',fri:'Friday',sun:'Sunday',mt:'Mon–Thu'})[S.rentDay||S.day];
 const seasonRent=o=>o.rent?.[S.season];
-const rentInfo=o=>{const tier=tierOf(o);
+const rentInfo=o=>{if(o.rent_unknown)return null;const tier=tierOf(o);
   const low=tier?.rent||seasonRent(o)||o.rent;
   const high=tier?null:o.rent_hi?.[S.season]||o.rent_hi;
   const day=S.rentDay||S.day;
@@ -26,7 +28,7 @@ const rentOf=o=>{const range=rentInfo(o);return (S.hiPrice?range?.hi:range?.lo)?
 const avail=o=>o.rent_unknown||!!seasonRent(o)||rentOf(o)!==null;
 const dateQuote=o=>!!seasonRent(o)&&rentOf(o)===null;
 const compareSpaceCosts=(a,b)=>dateQuote(a.o)-dateQuote(b.o)||a.c.tot-b.c.tot;
-const money2=n=>n<20&&Math.round(n)!==n?'$'+n.toFixed(2):'$'+Math.round(n).toLocaleString('en-US');
+const money2=money;
 // your price sheet (D.PS, rebuilt from our-price-sheet.json + checked online prices at every build). Pick = low end; Highest = high end.
 function ownFood(){const f=D.facts.catering_food;if(f&&f.t==='own')return true;const P=(D.pkgs||{}).catering_food;return !!(P&&pk('catering_food').own_pp);}
 function psCalc(spec,pre){const P=(D.PS||{})[spec.k];if(D.abroad)return {st:'unk',why:'Unknown: ask the venue or a local supplier (our Bay Area prices do not apply abroad)',amt:null,miss:1};if(!P||P.lo==null)return {st:'own',why:(pre?pre+' · ':'')+'no price on your sheet',amt:null,miss:1,src:'ours'};
@@ -37,6 +39,11 @@ $('g').oninput=e=>{const m=D.bigmax-S.k;S.g=Math.min(+e.target.value,m);e.target
 $('gn').onchange=e=>{S.g=Math.max(1,Math.round(+e.target.value||0));$('g').value=Math.min(S.g,+$('g').max);S.pick=null;draw();};
 const CH={inc:['inc','Included'],venue:['venue','Venue price'],own:['own','Your price'],req:['req','Required'],unk:['unk','Unknown'],na:['na','Not needed'],apart:['apart','Paid early'],flag:['flagc','Label']};
 const START=D.start||18;
+for(const [kind, entry] of Object.entries(D.barpkgs||{})){
+  if(Array.isArray(entry))continue;
+  const hours=entry.name?.match(/\((\d+(?:\.\d+)?) hours?\)/i);
+  D.barpkgs[kind]=[{...entry,id:entry.id||kind,hours:entry.hours??(hours?Number(hours[1]):undefined)}];
+}
 // one line for one space option
 function line(l,o){const x0=line0(l,o);if(x0&&!x0.src&&x0.st!=='unk'&&D.facts[l.id]){const f=D.facts[l.id];x0.src=(f&&(f.src||(f.byopt&&((f.byopt[o.id]||{}).src))))||D.src_default;}return x0;}
 function line0(l,o){
@@ -152,10 +159,11 @@ function cost(o){
     if(ownFood()&&!D.min_own_applies){const dayOk=f.days.includes(S.day);x.fnbBase=fb;x.target=f.hi;x.dayOk=dayOk;x.ownAsk=1;x.amt=0;x.miss=1;x.why='With your own caterer: the venue has not said if its '+money(f.lo)+(f.hi!==f.lo?'–'+money(f.hi):'')+' minimum still applies · ask';return;}
     if(ownFood())x.q=D.min_own_q||x.q;
     const dayOk=f.days.includes(S.day);
-    x.fnbBase=fb;x.target=f.hi;x.dayOk=dayOk;
+    const target=S.hiPrice?f.hi:f.lo;
+    x.fnbBase=fb;x.target=target;x.dayOk=dayOk;
     if(!dayOk){x.st='na';x.why=f.byday?'No minimum stated for this day':'Minimum applies '+f.days_text+' only';x.amt=0;}
-    else if(fb>=f.hi){x.amt=0;x.why='F&B '+money(fb)+' ≥ '+money(f.lo)+(f.hi!==f.lo?'–'+money(f.hi):'')+' minimum: $0 extra';}
-    else {x.amt=Math.max(0,f.hi-fb);x.why='F&B '+money(fb)+' < '+(f.hi!==f.lo?'top of '+money(f.lo)+'–':'')+money(f.hi)+' minimum: '+(f.hi!==f.lo?'up to ':'')+money(x.amt)+' extra';}}});
+    else if(fb>=target){x.amt=0;x.why='F&B '+money(fb)+' ≥ '+money(target)+' budget minimum: $0 extra';}
+    else {x.amt=target-fb;x.why='F&B '+money(fb)+' < '+money(target)+' budget minimum: '+money(x.amt)+' extra';}}});
   if(D.min_plusplus!==false){const sh=rows.reduce((z,{x})=>z+(x.min&&x.amt?x.amt:0),0);if(sh)rows.forEach(({x})=>{if(x.pct!==undefined&&['svc','tax','all'].includes(x.on)){x.amt+=sh*x.pct/100;x.why+=' + '+x.pct+'% of the '+money(sh)+' minimum top-up';}});}
   rows.forEach(({x})=>{if(x.amt!=null&&!Number.isFinite(x.amt)){x.amt=null;x.miss=1;x.why=(x.why||'')+' · price: ask';}});
   let tot=0,unk=0,rq=[],dep=null;
@@ -173,7 +181,11 @@ function strip(id,el,key,fmt){const sl=$(el),mn=+sl.min,mx=+sl.max,st=+sl.step,v
   const a=P[0],z=P[P.length-1];$(id+'x').innerHTML='<span>'+fmt(vals[0])+(a?' · '+money(a.pp):'')+'</span><span>'+(lo===hi?'same price at every '+(key==='g'?'size':'length'):'')+'</span><span>'+fmt(vals[vals.length-1])+(z?' · '+money(z.pp):'')+'</span>';}
 function barList(){const BA=(D.bar_required?[]:[{id:'none',alc:'none',name:'No bar',rate:0}]).concat(...Object.entries(D.barpkgs||{}).map(([k,v])=>v.map(x=>Object.assign({alc:k},x))));
   if(D.byo&&D.byo.allowed)BA.push({id:'byo',alc:'byo',byo:1,name:D.byo.name,rate:0,show:D.byo.show});
-  if(!D.no_alcohol&&!Object.keys(D.barpkgs||{}).length&&!(D.byo&&D.byo.allowed==='all'&&D.byo.default!==false))BA.push({id:'venue',alc:'venue',name:'Venue bar (prices not collected yet)',rate:0,show:'Bar packages not collected yet: ask the venue'});
+  if(!D.no_alcohol&&!Object.keys(D.barpkgs||{}).length&&!(D.byo&&D.byo.allowed==='all'&&D.byo.default!==false)){
+    const policy=(D.alc_label||'').toLowerCase();
+    const name=policy.includes('vendor')?'Outside bar vendor':policy.includes('venue bar')?'Venue bar':'Bar provider needs confirmation';
+    BA.push({id:'venue',alc:'venue',name,rate:null,show:'Bar pricing needs confirmation'});
+  }
   return BA.sort((a,b)=>(a.rate||0)-(b.rate||0));}
 // Lowest / Highest: cheapest or priciest choice in every dropdown (space, menu, bar), add-ons off
 function scen(hi){const keep={pkg:Object.assign({},S.pkg),alc:S.alc,add:S.add,xbHand:S.xbHand,xb:S.xb};
