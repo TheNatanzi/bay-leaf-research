@@ -309,13 +309,34 @@ function draw(){
 // photos follow the picked space (links only, never copies)
 function showPics(o){const key=o?o.name:'';if(showPics.k===key)return;showPics.k=key;
   const sp=o&&(D.space_photos||{})[o.photo_key||o.name.replace(/ \(hourly\)$/,'')],own=sp&&sp.photos&&sp.photos.length,G=D.gallery||{},gal=(G.photos||[]).length,home=D.photos&&D.photos.length>1?D.photos[0]:(gal?((G.pages||[])[0]||G.photos[0].found_on||G.photos[0].url):null);
-  const list=(()=>{const L=own?sp.photos.map(p=>({u:p.url,t:p.label||o.name,h:sp.page_url||p.found_on||p.url})):[],S=new Set(L.map(x=>x.u));(D.photos&&D.photos.length>1?D.photos.slice(1):[]).forEach(u=>{if(!S.has(u)){S.add(u);L.push({u,t:'',h:home});}});(G.photos||[]).forEach(p=>{if(p&&p.url&&!S.has(p.url)){S.add(p.url);L.push({u:p.url,t:p.label||'',h:p.found_on||home});}});return L;})();
-  $('pics').innerHTML=list.map(p=>'<a href="'+p.h+'" target="_blank" title="'+String(p.t).replace(/"/g,'')+'"><img loading="lazy" src="'+p.u+'" alt="" onerror="this.parentNode.remove()"></a>').join('');
+  const byUrl=new Map();
+  for(const p of own?sp.photos:[])byUrl.set(p.url,{u:p.url,t:p.label||o.name,h:sp.page_url||p.found_on||p.url,section:p.section});
+  for(const u of D.photos?.slice(1)||[])if(!byUrl.has(u))byUrl.set(u,{u,t:'',h:home});
+  for(const p of G.photos||[])if(p?.url)byUrl.set(p.url,{...byUrl.get(p.url),u:p.url,t:p.label||'',h:p.found_on||home,section:p.section||byUrl.get(p.url)?.section});
+  const list=[...byUrl.values()], sections=$('photo-sections');
+  const groups=[...new Set(list.map(p=>p.section).filter(Boolean))];
+  function photos(section){
+    $('pics').replaceChildren(...list.filter(p=>!section||p.section===section).map(p=>{
+      const a=document.createElement('a'), img=document.createElement('img');
+      a.href=p.h||p.u;a.target='_blank';a.rel='noopener';a.title=p.t;img.loading='lazy';img.src=p.u;img.alt=p.t;
+      img.addEventListener('error',()=>a.remove());a.append(img);return a;
+    }));
+    $('pics').scrollLeft=0;
+  }
+  sections.hidden=groups.length<2;
+  sections.replaceChildren(...(sections.hidden?[]:['',...groups]).map(section=>{
+    const button=document.createElement('button');button.type='button';button.textContent=section||'All photos';button.setAttribute('aria-pressed',String(!section));
+    button.onclick=()=>{for(const b of sections.children)b.setAttribute('aria-pressed',String(b===button));photos(section);};return button;
+  }));
+  photos('');
   let c='';if(own)c='<b>'+o.name+'</b>';else if(home)c='Venue photos';
   if(sp&&sp.page_url)c+=(c?' · ':'')+'<a href="'+sp.page_url+'" target="_blank">See '+o.name+' photos</a>';
   if(sp&&!own)c+=(c?' · ':'')+'No photos of this space found; see link';
   if(own&&list.length>own)c+=' · then venue photos';if(home)c+=' · <a href="'+home+'" target="_blank">'+home.replace(/^https?:\/\/(www\.)?/,'').replace(/\/$/,'').slice(0,40)+'</a>';
-  $('picsrc').innerHTML=c;}
+  $('picsrc').innerHTML=c;
+  if(G.album_url&&/^https:\/\//.test(G.album_url)){
+    const link=document.createElement('a');link.href=G.album_url;link.target='_blank';link.rel='noopener';link.textContent=G.album_label||'More venue albums';$('picsrc').append(' · ',link);
+  }}
 
 if(D.cake_fixed){$('cakebox').innerHTML='<label>Wedding cake</label><div class="hfix" style="display:block">'+D.cake_fixed+'</div>';S.cake=1;}
 if(D.seasons?.length){const selected=D.seasons[D.season_default||0];$('season').innerHTML=D.seasons.map(z=>'<button data-v="'+z.id+'"'+(z===selected?' class="on"':'')+'>'+z.name+'</button>').join('');S.season=selected.id;seg('season','season');if(D.season_note){$('seasonn').style.display='block';$('seasonn').innerHTML=D.season_note;}}
@@ -347,12 +368,19 @@ function spacesBlock(){const X=D.spaces_list;if(!X||!X.length)return '';const e=
     h+='</div>';});
   return h+'</div>';}
 function operatorOf(){if(D.operator)return {n:D.operator,note:D.operator_note||('Separate venue whose wedding packages and event inquiries are operated by '+D.operator)};const s=JSON.stringify([D.hdr,(D.options||[]).map(x=>x.name),(D.sources||[]).map(x=>x.url||x.name)]).toLowerCase();return (s.includes('wedgewoodweddings.com')||s.includes('by wedgewood')||((D.hdr&&D.hdr.name||'').toLowerCase().includes('wedgewood')))?{n:'Wedgewood Weddings',note:'Separate venue whose wedding packages, catering, and event inquiries are operated by Wedgewood Weddings'}:null;}
+function detailEvidence(){
+  const escape=t=>String(t||'').replace(/[&<>\"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;'}[c]));
+  const topics={event_space:'Event spaces',capacity:'Capacity',hours:'Hours',price:'Pricing',rental_terms:'Rental terms',catering:'Catering',alcohol:'Bar and alcohol',contact:'Contact',other:'Other venue facts'};
+  const groups=Object.entries(D.allfacts||{}).filter(([,items])=>Array.isArray(items)&&items.some(x=>x[0]));
+  if(!groups.length)return '';
+  return '<h3 class="dh">Sourced venue facts</h3><div class="dl">'+groups.map(([topic,items])=>'<div class="dr"><div class="dk">'+escape(topics[topic]||topic.replace(/_/g,' '))+'</div><div class="dv"><ul>'+items.filter(x=>x[0]).map(([text,,url,source])=>'<li>'+escape(text)+(url&&/^https?:\/\//i.test(url)?' · <a href="'+escape(url)+'" target="_blank" rel="noopener">'+escape(source||'Source')+'</a>':source?' · '+escape(source):'')+'</li>').join('')+'</ul></div></div>').join('')+'</div>';
+}
 function detail(){const F=D.dfinal,V=D.dval||{},S={contact:'Contact',find:'We find it',first:'Ask in the first email',last:'Ask only in the last email'};
   const SRC={venue:'Venue said',google:'Google',ours:'Our data',calc:'Worked out',abc:'State licence record'};
   const rows=F.rows,filled=rows.filter(r=>V[r.id]).length,ask1=rows.filter(r=>r.stage==='first'&&!V[r.id]).length;const PRIV=D.public?'<span class="dash">In the private copy</span>':null;
   const op=operatorOf();
   const opHtml=op?'<h3 class="dh">Operator / Management</h3><div class="dl"><div class="dr"><div class="dk">Wedding &amp; event operator</div><div class="dv"><b>'+op.n+'</b> — '+op.note+' <span class="chip src">Our data</span></div></div></div>':'';
-  let h='<div class="dsum"><b>'+filled+'/'+rows.length+'</b> filled · first email asks <b>'+ask1+'</b> · last email <b>'+rows.filter(r=>r.stage==='last'&&!V[r.id]).length+'</b></div>'+opHtml+spacesBlock();
+  let h='<div class="dsum"><b>'+filled+'/'+rows.length+'</b> questionnaire fields filled · first email asks <b>'+ask1+'</b> · last email <b>'+rows.filter(r=>r.stage==='last'&&!V[r.id]).length+'</b></div>'+opHtml+spacesBlock()+detailEvidence();
   ['contact','find','first','last'].forEach(st=>{if(st==='find')h+=docsBlock();h+='<h3 class="dh">'+S[st]+'</h3><div class="dl">';
     rows.filter(r=>r.stage===st).forEach(r=>{const v=V[r.id];
       h+='<div class="dr'+(v?'':' miss')+'"><div class="dk">'+r.label+''+'</div>'+
