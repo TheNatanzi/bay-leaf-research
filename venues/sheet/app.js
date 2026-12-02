@@ -364,20 +364,27 @@ function draw(){
 function showPics(o){const key=o?o.name:'';if(showPics.k===key)return;showPics.k=key;
   const sp=o&&(D.space_photos||{})[o.photo_key||o.name.replace(/ \(hourly\)$/,'')],own=sp&&sp.photos&&sp.photos.length,G=D.gallery||{},gal=(G.photos||[]).length,home=D.photos&&D.photos.length>1?D.photos[0]:(gal?((G.pages||[])[0]||G.photos[0].found_on||G.photos[0].url):null);
   const byUrl=new Map();
-  for(const p of own?sp.photos:[])byUrl.set(p.url,{u:p.url,t:p.label||o.name,h:sp.page_url||p.found_on||p.url,section:p.section});
-  for(const p of G.photos||[])if(p?.url&&!byUrl.has(p.url))byUrl.set(p.url,{u:p.url,t:p.label||'',h:p.found_on||home,section:p.section});
+  for(const p of own?sp.photos:[])byUrl.set(p.url,{u:p.url,t:p.label||o.name,c:p.caption,h:sp.page_url||p.found_on||p.url,section:p.section});
+  for(const p of G.photos||[])if(p?.url&&!byUrl.has(p.url))byUrl.set(p.url,{u:p.url,t:p.label||'',h:p.found_on||home,section:p.section,pdf:p.kind==='pdf'&&p.section==='Floor plans'&&/^https:\/\//i.test(p.url)});
   for(const u of D.photos?.slice(1)||[])if(!byUrl.has(u))byUrl.set(u,{u,t:'',h:home});
   const list=[...byUrl.values()], sections=$('photo-sections');
   const groups=[...new Set(list.map(p=>p.section).filter(Boolean))];
   function photos(section){
     $('pics').replaceChildren(...list.filter(p=>!section||p.section===section).map(p=>{
-      const a=document.createElement('a'), img=document.createElement('img');
-      a.href=p.section==='Floor plans'?p.u:p.h||p.u;a.target='_blank';a.rel='noopener';a.title=p.t;img.loading='lazy';img.src=p.u;img.alt=p.t;
+      const a=document.createElement('a');
+      a.href=p.section==='Floor plans'?p.u:p.h||p.u;a.target='_blank';a.rel='noopener';a.title=p.c?`${p.t} · ${p.c}`:p.t;
+      if(p.pdf){
+        a.className='plan-link';
+        const name=document.createElement('strong'), action=document.createElement('span');
+        name.textContent=p.t;action.textContent='Open original PDF';a.append(name,action);
+        return a;
+      }
+      const img=document.createElement('img');img.loading='lazy';img.src=p.u;img.alt=p.t;
       img.addEventListener('error',()=>a.remove());a.append(img);return a;
     }));
     $('pics').scrollLeft=0;
   }
-  sections.hidden=groups.length<2;
+  sections.hidden=groups.length<2&&!list.some(p=>p.pdf);
   sections.replaceChildren(...(sections.hidden?[]:['',...groups]).map(section=>{
     const button=document.createElement('button');button.type='button';button.textContent=section||'All photos';button.setAttribute('aria-pressed',String(!section));
     button.onclick=()=>{for(const b of sections.children)b.setAttribute('aria-pressed',String(b===button));photos(section);};return button;
