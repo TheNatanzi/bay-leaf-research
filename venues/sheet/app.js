@@ -168,12 +168,16 @@ function cost(o){
   const FNB=['catering_food','catering_dessert','bar_alcohol','xbar','cake_cutting'];let fnbBase=0;rows.forEach(({l,x})=>{if(x.amt&&!x.apart&&!x.out&&x.st==='venue'&&(FNB.includes(l.id)||l.id.startsWith('add-')))fnbBase+=x.amt;});
   const noMin=Object.keys(D.pkgs||{}).some(id=>pk(id).no_min);
   rows.forEach(({x})=>{if(x.min){let f=x.min;const fb=fnbBase;
+    if(noMin){x.st='na';x.why='No minimum with the chosen package';x.amt=0;return;}
     if(f.byseason){
       if(!f.byseason[S.season]){x.st='req';x.why='Food and beverage minimum needs confirmation for the selected date range';x.amt=null;x.miss=1;return;}
       f={...f,byday:f.byseason[S.season]};
     }
-    if(f.byday){const v=f.byday[S.day];f=Object.assign({},f,{lo:v,hi:v,days:v==null?[]:[S.day],days_text:'on other days'});}
-    if(noMin){x.st='na';x.why='No minimum with the chosen package';x.amt=0;return;}
+    if(f.byday){
+      const v=f.byday[S.rentDay||S.day]??f.byday[S.day];
+      if(v==null){x.st='req';x.why='Food and beverage minimum needs confirmation for the selected day';x.amt=null;x.miss=1;return;}
+      f={...f,lo:v,hi:v,days:[S.day]};
+    }
     if(ownFood()&&!D.min_own_applies){const dayOk=f.days.includes(S.day);x.fnbBase=fb;x.target=f.hi;x.dayOk=dayOk;x.ownAsk=1;x.amt=0;x.miss=1;x.why='With your own caterer: the venue has not said if its '+money(f.lo)+(f.hi!==f.lo?'–'+money(f.hi):'')+' minimum still applies · ask';return;}
     if(ownFood())x.q=D.min_own_q||x.q;
     const dayOk=f.days.includes(S.day);
