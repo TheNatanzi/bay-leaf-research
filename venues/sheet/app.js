@@ -1,5 +1,12 @@
 
 const D=window.__D;
+const excludedSourceUrls=new Set(D.exclude_source_urls||[]);
+function filterExcludedSources(groups){
+  if(!excludedSourceUrls.size)return groups;
+  return Object.fromEntries(Object.entries(groups).map(([topic,items])=>
+    [topic,items.filter(item=>!excludedSourceUrls.has(item[2]))]).filter(([,items])=>items.length));
+}
+if(D.allfacts)D.allfacts=filterExcludedSources(D.allfacts);
 const $=id=>document.getElementById(id);
 const S={g:300,k:0,h:6,alc:'full',day:'sat',cer:1,cake:1,pick:null,pkg:{},add:{},n:{},xb:0,xbHand:0};
 const T=()=>S.g+S.k;
@@ -178,7 +185,7 @@ function cost(o){
       if(v==null){x.st='req';x.why='Food and beverage minimum needs confirmation for the selected day';x.amt=null;x.miss=1;return;}
       f={...f,lo:v,hi:v,days:[S.day]};
     }
-    if(ownFood()&&!D.min_own_applies){const dayOk=f.days.includes(S.day);x.fnbBase=fb;x.target=f.hi;x.dayOk=dayOk;x.ownAsk=1;x.amt=0;x.miss=1;x.why='With your own caterer: the venue has not said if its '+money(f.lo)+(f.hi!==f.lo?'–'+money(f.hi):'')+' minimum still applies · ask';return;}
+    if(ownFood()&&!D.min_own_applies&&f.days.includes(S.day)){x.st='req';x.fnbBase=fb;x.target=f.hi;x.dayOk=true;x.ownAsk=1;x.amt=null;x.miss=1;x.why='With your own caterer: the venue has not said if its '+money(f.lo)+(f.hi!==f.lo?'–'+money(f.hi):'')+' minimum still applies · ask';return;}
     if(ownFood())x.q=D.min_own_q||x.q;
     const dayOk=f.days.includes(S.day);
     const target=S.hiPrice?f.hi:f.lo;
@@ -227,8 +234,8 @@ function pkLabel(x){if(x.own_pp!=null||x.own_ps){const P=x.own_ps&&D.PS&&D.PS[x.
 function packageDescription(p, common){
   const plain=value=>String(value||'').replace(/<[^>]*>/g,'').replace(/\s+/g,' ').trim();
   const details=[p.desc,p.show].filter((value,i,list)=>plain(value)&&!list.slice(0,i).some(old=>plain(old)===plain(value)));
-  const generic=/^(?:(?:price )?per (?:adult|guest|person|child)|[\d ,–—-]+(?:people|guests?)(?: max)?|(?:bar )?pricing needs confirmation)[.!]?$/i;
-  if(!common&&!details.some(value=>!generic.test(plain(value)))){
+  const generic=/^(?:(?:price )?per (?:adult|guest|person|child)|[\d ,–—-]+(?:people|guests?)(?: max)?|(?:bar )?pricing needs confirmation|(?:bar|food|catering|wedding|event) package|venue and catering model)[.!]?$/i;
+  if(!common&&!details.some(value=>!generic.test(plain(value))&&plain(value).toLowerCase()!==plain(p.name).toLowerCase())){
     const quote=plain(p.q);
     if(/\b(?:includes?|choice of|served with|your choice of|menu includes)\b/i.test(quote)){
       details.push(quote.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])));
@@ -300,7 +307,11 @@ function draw(){
   const curMin=c.rows.find(r=>r.x&&(r.x.min||r.l.id==='fnb_minimum'));
   const mb=$('fnb-box');
   if(mb){
-    if(curMin&&curMin.x&&curMin.x.target&&curMin.x.dayOk){
+    if(curMin?.x.ownAsk){
+      const tgt=curMin.x.target;
+      const dn=dayLabel();
+      mb.innerHTML='<div class="fnb-card gap"><div class="fnb-hdr"><span class="fnb-title"><b>Food &amp; Beverage Minimum:</b> '+money(tgt)+' ('+dn+')</span><span class="fnb-badge gap">Ask if floor applies to outside caterers</span></div><div class="fnb-tip" style="border-top:0;margin-top:0;padding-top:0">💡 With your own caterer selected, confirm with the venue whether its '+money(tgt)+' minimum still applies, or pick a venue food package above to calculate the exact shortfall.</div></div>';
+    } else if(curMin&&curMin.x&&curMin.x.target&&curMin.x.dayOk){
       const tgt=curMin.x.target,fb=curMin.x.fnbBase||0,gap=curMin.x.amt||0;
       const pct=Math.min(100,Math.round((fb/tgt)*100));
       const dn=dayLabel();
@@ -309,10 +320,6 @@ function draw(){
       } else {
         mb.innerHTML='<div class="fnb-card met"><div class="fnb-hdr"><span class="fnb-title"><b>Food &amp; Beverage Minimum:</b> '+money(tgt)+' required ('+dn+')</span><span class="fnb-badge met">✓ Minimum Met ($0 shortfall fee)</span></div><div class="fnb-bar-wrap"><div class="fnb-bar" style="width:100%"></div></div><div class="fnb-meta"><span><b>Your catering &amp; bar spend:</b> '+money(fb)+' ('+T()+' guests)</span><span><b>Status:</b> Satisfies the '+money(tgt)+' floor with $0 penalty</span></div></div>';
       }
-    } else if(curMin&&curMin.x&&curMin.x.ownAsk&&curMin.x.target&&curMin.x.dayOk){
-      const tgt=curMin.x.target;
-      const dn=dayLabel();
-      mb.innerHTML='<div class="fnb-card gap"><div class="fnb-hdr"><span class="fnb-title"><b>Food &amp; Beverage Minimum:</b> '+money(tgt)+' ('+dn+')</span><span class="fnb-badge gap">Ask if floor applies to outside caterers</span></div><div class="fnb-tip" style="border-top:0;margin-top:0;padding-top:0">💡 With your own caterer selected, confirm with the venue whether its '+money(tgt)+' minimum still applies, or pick a venue food package above to calculate the exact shortfall.</div></div>';
     } else {
       mb.innerHTML='';
     }
@@ -352,13 +359,16 @@ function draw(){
 {const big=D.options.reduce((a,o)=>o.max>a.max?o:a);D.bigmax=big.max;$('g').max=big.max;if(big.max<=60){$('g').min=5;$('g').step=5;}else if(big.max<100){$('g').min=10;}S.g=Math.min(D.start_g||300,big.max);$('g').value=S.g;
  D.lockG=big.max_unknown?'Capacity unknown: slider runs to 1,000':'🔒 Max '+big.max+': size of '+big.name.replace(/ \(.*\)/,'');
  const ends=D.options.map(o=>o.end_max);
- if(ends.every(e=>e!=null)){const e=Math.max(...ends);$('h').max=e-START;D.lockH='🔒 Ends by '+clock(e)+': venue rule';}
+ if(ends.every(e=>e!=null)){const e=Math.max(...ends);$('h').max=Math.max(0,e-START);D.lockH='🔒 Ends by '+clock(e)+': venue rule';}
  else {$('h').max=24-START;D.lockH='Stops at midnight: latest end not stated, ask';}
  const blk=D.options.map(o=>o.block).filter(b=>b!=null);
  if(blk.length){D.min_h=Math.max(...blk);D.lockH=D.min_h+' h in rent'+(D.lockH.startsWith('🔒')?' · '+D.lockH:' · midnight max, latest end: ask');}
  const priced=D.options.some(o=>o.ot_half||o.ot_hr||o.ot_flat!=null||o.rent_unit==='hr')||D.lines.some(l=>{const f=D.facts[l.id];return f&&f.extra&&Object.values(f.extra).some(v=>v);});
  if(!priced)D.hours_fixed=D.hours_fixed||('Flat fee'+(blk.length?' for '+Math.max(...blk)+' hours':'')+'. No extra-hour price listed: ask.');
- if(D.min_h&&!D.no_min_h){$('h').min=Math.min(D.min_h,+$('h').max);S.h=Math.min(Math.max(S.h,+$('h').min),+$('h').max);$('h').value=S.h;}}
+ const hours=$('h');
+ hours.min=Math.min(D.min_h&&!D.no_min_h?D.min_h:+hours.min,+hours.max);
+ S.h=Math.min(Math.max(S.h,+hours.min),+hours.max);hours.value=S.h;
+ if(S.h===0&&+hours.max===0)D.lockH+=' · No event time available from '+clock(START);}
 
 // photos follow the picked space (links only, never copies)
 function showPics(o){const key=o?o.name:'';if(showPics.k===key)return;showPics.k=key;
@@ -384,7 +394,8 @@ function showPics(o){const key=o?o.name:'';if(showPics.k===key)return;showPics.k
     }));
     $('pics').scrollLeft=0;
   }
-  sections.hidden=groups.length<2&&!list.some(p=>p.pdf);
+  const showSections=groups.length>1||groups.includes('Floor plans')||(groups.length>0&&list.some(p=>!p.section));
+  sections.hidden=!showSections;
   sections.replaceChildren(...(sections.hidden?[]:['',...groups]).map(section=>{
     const button=document.createElement('button');button.type='button';button.textContent=section||'All photos';button.setAttribute('aria-pressed',String(!section));
     button.onclick=()=>{for(const b of sections.children)b.setAttribute('aria-pressed',String(b===button));photos(section);};return button;
@@ -513,7 +524,7 @@ function extras(){if(!D.kids&&!(D.notes||[]).some(n=>n.kid))(D.notes=D.notes||[]
     $('facts').innerHTML=h+'</div>';$('fb').onclick=()=>$('facts').classList.toggle('open');
     if(D.fn)$('fall').onclick=async()=>{const B=$('fall');B.disabled=true;B.textContent='Loading…';
       const E=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-      try{const A2=((await fetch(D.f_all_path+D.pid.slice(-2)+'.json').then(r=>r.json()))[D.pid])||{};let g='';
+      try{const A2=filterExcludedSources(((await fetch(D.f_all_path+D.pid.slice(-2)+'.json').then(r=>r.json()))[D.pid])||{});let g='';
         Object.entries(A2).forEach(([k,L])=>{g+='<h4>'+E(k.replace(/_/g,' ').replace(/^./,c=>c.toUpperCase()))+' ('+L.length+')</h4><ul>'+L.map(x=>'<li>'+E(x[0])+' <span class="fs">· '+(x[2]&&/^https?:\/\//.test(x[2])?'<a href="'+E(x[2])+'" target="_blank" rel="noopener">'+E(x[3]||'source')+'</a>':E(x[3]||''))+(x[4]?' · '+E(x[4]):'')+(x[1]&&x[1]!==x[0]&&x[1].length<220?' · “'+E(x[1])+'”':'')+'</span></li>').join('')+'</ul>';});
         $('fallb').innerHTML='<h3 style="margin-top:1rem">All facts, every source</h3>'+(g||'<p>No facts found.</p>');B.remove();}
       catch(e){B.disabled=false;B.textContent='Could not load the facts: try again';}};}
