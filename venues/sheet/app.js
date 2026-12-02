@@ -558,6 +558,7 @@ header();detail();
 if(D.closed_at_address){
   document.querySelector('.tabs [data-t=price]').hidden=true;
   tab('detail');
+  if(D.gallery?.photos?.length) showPics(null);
 }else{
   extras();if(D.test_case)$('testcase').textContent=' · test: '+D.test_case;
   if(!(D.barpkgs||{})[S.alc])S.alc=D.no_alcohol?'none':(D.barpkgs&&Object.keys(D.barpkgs).length?Object.keys(D.barpkgs).sort((a,b)=>a==='full'?-1:1)[0]:(D.byo&&D.byo.allowed&&D.byo.default!==false?'byo':'venue'));
