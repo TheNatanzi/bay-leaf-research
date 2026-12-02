@@ -375,7 +375,10 @@ function showPics(o){const key=o?o.name:'';if(showPics.k===key)return;showPics.k
   const sp=o&&(D.space_photos||{})[o.photo_key||o.name.replace(/ \(hourly\)$/,'')],own=sp&&sp.photos&&sp.photos.length,G=D.gallery||{},gal=(G.photos||[]).length,home=D.photos&&D.photos.length>1?D.photos[0]:(gal?((G.pages||[])[0]||G.photos[0].found_on||G.photos[0].url):null);
   const byUrl=new Map();
   for(const p of own?sp.photos:[])byUrl.set(p.url,{u:p.url,t:p.label||o.name,c:p.caption,h:(p.caption&&p.found_on)||sp.page_url||p.found_on||p.url,section:p.section});
-  for(const p of G.photos||[])if(p?.url&&!byUrl.has(p.url))byUrl.set(p.url,{u:p.url,t:p.label||'',h:p.found_on||home,section:p.section,pdf:p.kind==='pdf'&&p.section==='Floor plans'&&/^https:\/\//i.test(p.url)});
+  for(const p of G.photos||[])if(p?.url&&!byUrl.has(p.url)){
+    const planKind=p.section==='Floor plans'&&/^https:\/\//i.test(p.url)&&['pdf','interactive'].includes(p.kind)?p.kind:null;
+    byUrl.set(p.url,{u:p.url,t:p.label||'',h:p.found_on||home,section:p.section,planKind});
+  }
   for(const u of D.photos?.slice(1)||[])if(!byUrl.has(u))byUrl.set(u,{u,t:'',h:home});
   const list=[...byUrl.values()], sections=$('photo-sections');
   const groups=[...new Set(list.map(p=>p.section).filter(Boolean))];
@@ -383,10 +386,11 @@ function showPics(o){const key=o?o.name:'';if(showPics.k===key)return;showPics.k
     $('pics').replaceChildren(...list.filter(p=>!section||p.section===section).map(p=>{
       const a=document.createElement('a');
       a.href=p.section==='Floor plans'?p.u:p.h||p.u;a.target='_blank';a.rel='noopener';a.title=p.c?`${p.t} · ${p.c}`:p.t;
-      if(p.pdf){
+      if(p.planKind){
         a.className='plan-link';
+        a.dataset.planKind=p.planKind;
         const name=document.createElement('strong'), action=document.createElement('span');
-        name.textContent=p.t;action.textContent='Open original PDF';a.append(name,action);
+        name.textContent=p.t;action.textContent=p.planKind==='pdf'?'Open original PDF':'Open interactive plan';a.append(name,action);
         return a;
       }
       const img=document.createElement('img');img.loading='lazy';img.src=p.u;img.alt=p.t;
