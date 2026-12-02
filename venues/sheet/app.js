@@ -89,7 +89,7 @@ function line0(l,o){
       if(P){const p=pk(l.id);if(p.base){const b=rateOf(p),ex=Math.max(0,g-p.incl)*p.extra[S.day],own=(p.own_pp||0)*g;if(p.own_ps&&D.PS&&D.PS[p.own_ps]){p.own_pp=S.hiPrice&&D.PS[p.own_ps].hi!=null?D.PS[p.own_ps].hi:D.PS[p.own_ps].lo;}
           if((p.own_pp!=null||p.own_ps)&&!b&&!ex)return {st:'na',why:p.name+': food priced on the next line from your price sheet'+((D.facts.outside_cater_fee||{}).rate?'; the venue fee is its own line':'; any venue fee for outside caterers: ask'),q:p.q,amt:0,src:p.src,own_food:{rate:p.own_pp,g}};
           return {st:'venue',why:p.name+(p.food?' (package with food): ':' (venue service, no food): ')+money(b)+' base (≤'+p.incl+' guests)'+(ex?' + '+(g-p.incl)+' × '+money(p.extra[S.day]):''),q:p.q,amt:b+ex,src:p.src,svc:1,own_food:{rate:p.own_pp,g}};}
-        rate=rateOf(p);nm=p.name+': ';q=p.q;if(rate==null)return {st:'unk',why:p.name+': no price for this day',q};}
+        rate=rateOf(p);nm=p.name+': ';q=p.q;if(rate==null)return {st:'unk',why:p.name+(p.rate_note?': '+p.rate_note:': no price for this day'),q,src:p.src};}
       const K=D.kids&&D.kids.line===l.id?D.kids:null;
       if(K&&S.k){ka=S.k*K.rate;kid=' + '+S.k+' children × '+money(K.rate);}
       return {st:f.st||'venue',why:nm+money(rate)+' × '+n+(D.kids?' adults':' guests')+kid+(P?'':'. '+f.note),q,amt:rate*n+ka,svc:f.svc,tax:f.tax};}
@@ -206,7 +206,7 @@ function barList(){const BA=(D.bar_required?[]:[{id:'none',alc:'none',name:'No b
   if(!D.no_alcohol&&!Object.keys(D.barpkgs||{}).length&&!(D.byo&&D.byo.allowed==='all'&&D.byo.default!==false)){
     const policy=(D.alc_label||'').toLowerCase();
     const name=policy.includes('vendor')?'Outside bar vendor':policy.includes('venue bar')?'Venue bar':'Bar provider needs confirmation';
-    BA.push({id:'venue',alc:'venue',name,rate:null,show:'Bar pricing needs confirmation'});
+    BA.push({id:'venue',alc:'venue',name,rate:null,show:D.bar_quote_description||'Bar pricing needs confirmation'});
   }
   return BA.sort((a,b)=>(a.rate||0)-(b.rate||0));}
 // Lowest / Highest: cheapest or priciest choice in every dropdown (space, menu, bar), add-ons off
@@ -224,13 +224,27 @@ function pkLabel(x){if(x.own_pp!=null||x.own_ps){const P=x.own_ps&&D.PS&&D.PS[x.
     return r!=null?money(r)+' per guest (your price sheet)'+(fe?' + '+money(fe)+' venue fee':''):'price: ask';}
   if(x.base){const b=rateOf(x);return b==null?'price: ask':money(b)+' base ≤'+x.incl+' + '+money(x.extra[S.day])+'/extra guest';}
   const r=rateOf(x);return r==null?'price: ask':money(r)+' per adult';}
+function packageDescription(p, common){
+  const plain=value=>String(value||'').replace(/<[^>]*>/g,'').replace(/\s+/g,' ').trim();
+  const details=[p.desc,p.show].filter((value,i,list)=>plain(value)&&!list.slice(0,i).some(old=>plain(old)===plain(value)));
+  const generic=/^(?:(?:price )?per (?:adult|guest|person|child)|[\d ,–—-]+(?:people|guests?)(?: max)?|(?:bar )?pricing needs confirmation)[.!]?$/i;
+  if(!common&&!details.some(value=>!generic.test(plain(value)))){
+    const quote=plain(p.q);
+    if(/\b(?:includes?|choice of|served with|your choice of|menu includes)\b/i.test(quote)){
+      details.push(quote.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])));
+    }else{
+      details.push('Package inclusions need confirmation.');
+    }
+  }
+  return details.join(' · ');
+}
 function renderPk(){let h='';
   Object.entries(D.pkgs||{}).forEach(([id,P])=>{const p=pk(id);
     h+='<div class="row"><b>'+(D.lines.find(l=>l.id===id)||{name:id}).name+'</b><div><select data-pk="'+id+'">'+P.map(x=>'<option value="'+x.id+'"'+(x.id===p.id?' selected':'')+'>'+x.name+' — '+pkLabel(x)+'</option>').join('')+'</select>'+
-      '<div class="pd">'+(p.show||p.desc||'')+sup(p.src||D.src_default)+'</div>'+(D.pkg_common_show&&D.pkg_common_show[id]?'<div class="pd"><b>All packages include:</b> '+D.pkg_common_show[id]+sup(D.src_default)+'</div>':'')+(p.note?'<div class="pd">'+p.note+'</div>':'')+'</div></div>';});
+      '<div class="pd">'+packageDescription(p,D.pkg_common_show?.[id])+sup(p.src||D.src_default)+'</div>'+(D.pkg_common_show&&D.pkg_common_show[id]?'<div class="pd"><b>All packages include:</b> '+D.pkg_common_show[id]+sup(D.src_default)+'</div>':'')+(p.note?'<div class="pd">'+p.note+'</div>':'')+'</div></div>';});
   const BA=barList();
   if(BA.length>1){const cur=S.alc==='none'?'none':S.alc==='byo'?'byo':S.alc==='venue'?'venue':(S.pkg['bar_'+S.alc]||D.barpkgs[S.alc][0].id),b=BA.find(x=>x.id===cur)||BA[0];
-    h+='<div class="row"><b>Bar package</b><div><select data-bar="1">'+BA.map(x=>'<option value="'+x.id+'"'+(x.id===b.id?' selected':'')+'>'+x.name+(x.byo?' — '+D.byo.short:x.cash?' — '+money(x.setup)+' set-up, guests pay':x.rate?' — '+money(x.rate)+' per guest':'')+'</option>').join('')+'</select>'+'<div class="pd">'+(b.show||b.desc||'')+(b.id==='none'?'':sup(b.byo?(D.byo.cork_src||D.src_default):D.src_default))+'</div>'+'%%XB%%</div></div>';}
+    h+='<div class="row"><b>Bar package</b><div><select data-bar="1">'+BA.map(x=>'<option value="'+x.id+'"'+(x.id===b.id?' selected':'')+'>'+x.name+(x.byo?' — '+D.byo.short:x.cash?' — '+money(x.setup)+' set-up, guests pay':x.rate?' — '+money(x.rate)+' per guest':'')+'</option>').join('')+'</select>'+'<div class="pd">'+(b.id==='none'?'No additional bar package selected.':packageDescription(b))+ (b.id==='none'?'':sup(b.src||(b.byo?D.byo.cork_src:D.src_default)))+'</div>'+'%%XB%%</div></div>';}
   let xr='';{const b=barX();if(b){if(b.off)xr='<div class="ad"><span><b>Extra bar hours</b> · <span class="dash">—</span> not offered with this bar package</span></div>';
     else{const m=barMax(),X=xbNow(),need=b.hours?Math.max(0,Math.ceil(S.h-b.hours-1e-9)):0;
       const note=S.xbHand?'set by hand · resets when hours or package change':(b.hours?'auto: '+S.h+' h event − '+b.hours+' h in package'+(need>m.n?', capped at '+m.n:''):'');
@@ -446,8 +460,18 @@ function summary(c,LO,HI,VAR,U){U=U||c.rows;const T0=$('sum');const cnt=x=>!x.ou
   const fmt=(sum,unk,v,cls)=>sum==null?'<span class="dash">—</span>':'<span class="'+(cls||(v?'var':''))+'">'+money(sum)+(unk?'+':'')+'</span>';
   const col=(L,src)=>{let s=0,k=0,u=0,v=0;L.forEach(({l,x})=>{const y=src?src.m[l.id]:x;if(!y||!cnt(y))return;if(y.amt==null){u++;return;}k++;s+=y.amt;if(VAR(l,x))v=1;});return {s:k?s:null,u,v};};
   let h='<tr><th>Category</th><th class="n">Lowest</th><th class="n">Highest</th><th class="n pkh">Your pick</th><th class="n">Credit</th><th class="n">Outside scope</th></tr>';
+  const supplierGaps=U.flatMap(({l,x})=>{
+    const y=HI.m[l.id];
+    return x.src==='ours'&&y?.src==='ours'&&cnt(x)&&cnt(y)&&x.amt!=null&&y.amt>x.amt
+      ? [{name:l.name,delta:y.amt-x.amt}] : [];
+  }).sort((a,b)=>b.delta-a.delta);
+  const supplierTotal=supplierGaps.reduce((sum,item)=>sum+item.delta,0);
+  const supplierNote=supplierTotal>0
+    ? '<div class="q">Highest includes '+money(supplierTotal)+' more in your supplier estimates ('+
+      supplierGaps.slice(0,3).map(item=>item.name+' +'+money(item.delta)).join(', ')+
+      (supplierGaps.length>3?', and '+(supplierGaps.length-3)+' more':'')+').</div>' : '';
   const tz=z=>'<span class="var">'+money(z.tot)+(z.unk||z.rq.length?'+':'')+'</span>',pz=z=>money(z.tot/T())+(z.unk||z.rq.length?'+':'');
-  h+='<tr class="tot"><td>Total<div class="q">'+c.known+'/'+c.all+' known</div></td><td class="n">'+tz(LO.c)+'</td><td class="n">'+tz(HI.c)+'</td><td class="n pick">'+tz(c)+'</td><td class="n">'+(c.cred?'<span class="cred">'+money(c.cred)+'</span>':'<span class="dash">—</span>')+'</td><td></td></tr>';
+  h+='<tr class="tot"><td>Total<div class="q">'+c.known+'/'+c.all+' known</div>'+supplierNote+'</td><td class="n">'+tz(LO.c)+'</td><td class="n">'+tz(HI.c)+'</td><td class="n pick">'+tz(c)+'</td><td class="n">'+(c.cred?'<span class="cred">'+money(c.cred)+'</span>':'<span class="dash">—</span>')+'</td><td></td></tr>';
   h+='<tr class="tot"><td>Per guest<div class="q">'+T()+' guests</div></td><td class="n"><span class="var">'+pz(LO.c)+'</span></td><td class="n"><span class="var">'+pz(HI.c)+'</span></td><td class="n pick"><span class="var">'+pz(c)+'</span></td><td></td><td></td></tr>';
   const GR=grouped(U);h+='<tr class="acc" id="accrow"><td colspan="6"><span class="tog">'+(S.openCat?'▼':'▶')+'</span>By category ('+GR.length+')</td></tr>';
   if(S.openCat)GR.forEach(([g,L],i)=>{const a=col(L,LO),b=col(L,HI),p=col(L,null),add=g.startsWith('Add-ons');
