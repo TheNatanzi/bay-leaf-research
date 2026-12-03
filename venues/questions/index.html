@@ -31,7 +31,7 @@ textarea{width:100%;font:inherit;padding:10px;border:1px solid var(--line);borde
 </style></head><body><main>
 <h1>Venue Detail Questions</h1>
 <p class="lead">23 topics merged from about 100 old attributes. Each starts with Claude's pick already ticked. Tap to change it. Everything saves by itself and stays saved.<br><b>Ask venue</b> = goes on the venue forms. <b>We find it</b> = we look it up ourselves. <b>Cut</b> = dropped.</p>
-<div class="who"><span>I am:</span><button data-who="Medi">Medi</button><button data-who="Rinad">Rinad</button><span class="saved" id="whonote">Pick your name first</span></div>
+<div class="who"><span>I am:</span><button data-who="Medi">Medi</button><button data-who="Rinad">Partner</button><span class="saved" id="whonote">Pick your name first</span></div>
 <div class="sum" id="sum"></div>
 <div id="cards"></div>
 <p class="foot">Left off on purpose: 38 business-launch attributes (owning, leasing, contracts) and everything already on the Price tab.</p>
@@ -57,16 +57,16 @@ function render(){
     h+='<div class="card'+(d?' diff':'')+'" id="'+t.id+'"><h2>'+t.name+(d?'<span class="flag">You differ</span>':'')+'</h2>'+
       '<div class="cov">'+t.covers+'</div><div class="why">Claude: '+L[t.pick]+'. '+t.why+'</div>'+
       '<div class="row">'+['ask','find','cut'].map(v=>'<button data-v="'+v+'" data-id="'+t.id+'" class="'+(mine===v?'on':'')+'">'+L[v]+'</button>').join('')+'</div>'+
-      '<div class="both">Medi: <b>'+L[m]+'</b>'+(P.Medi[t.id]?'':' (pre-ticked)')+' · Rinad: <b>'+L[r]+'</b>'+(P.Rinad[t.id]?'':' (pre-ticked)')+'<span class="saved" id="s-'+t.id+'"></span></div>'+
-      ['Medi','Rinad'].filter(w=>N[w][t.id]&&w!==me).map(w=>'<div class="notes">'+w+'’s note: '+esc(N[w][t.id])+'</div>').join('')+
+      '<div class="both">Medi: <b>'+L[m]+'</b>'+(P.Medi[t.id]?'':' (pre-ticked)')+' · Partner: <b>'+L[r]+'</b>'+(P.Rinad[t.id]?'':' (pre-ticked)')+'<span class="saved" id="s-'+t.id+'"></span></div>'+
+      ['Medi','Rinad'].filter(w=>N[w][t.id]&&w!==me).map(w=>'<div class="notes">'+(w==='Rinad'?'Partner':w)+'’s note: '+esc(N[w][t.id])+'</div>').join('')+
       '<a class="addnote" data-id="'+t.id+'" style="'+(myNote?'display:none':'')+'">Add a note</a>'+
       '<textarea data-note="'+t.id+'" placeholder="Explain here" style="'+(myNote?'display:block':'')+'">'+esc(myNote)+'</textarea></div>';});
   $('cards').innerHTML=h;
   $('sum').innerHTML='<b>Agreed:</b> '+cnt.ask+' ask · '+cnt.find+' we find · '+cnt.cut+' cut · <b>'+diff+' to talk about</b>';
-  document.querySelectorAll('.row button').forEach(b=>b.onclick=async()=>{if(!me){alert('Tap Medi or Rinad at the top first');return;}
+  document.querySelectorAll('.row button').forEach(b=>b.onclick=async()=>{if(!me){alert('Tap Medi or Partner at the top first');return;}
     const id=b.dataset.id,v=b.dataset.v;P[me][id]=v;render();$('s-'+id).textContent=' Saving...';
     try{await add(id,'draft',v);$('s-'+id).textContent=' Saved'}catch(e){$('s-'+id).innerHTML=' <span class="err">Not saved. Try again.</span>'}});
-  document.querySelectorAll('a.addnote').forEach(a=>a.onclick=()=>{if(!me){alert('Tap Medi or Rinad at the top first');return;}
+  document.querySelectorAll('a.addnote').forEach(a=>a.onclick=()=>{if(!me){alert('Tap Medi or Partner at the top first');return;}
     const ta=document.querySelector('[data-note="'+a.dataset.id+'"]');ta.style.display='block';ta.focus();a.style.display='none';});
   const tm={};document.querySelectorAll('textarea').forEach(ta=>ta.addEventListener('input',()=>{const id=ta.dataset.note;$('s-'+id).textContent=' Saving...';clearTimeout(tm[id]);
     tm[id]=setTimeout(async()=>{try{await add(id,'note',ta.value);N[me][id]=ta.value;$('s-'+id).textContent=' Saved'}catch(e){$('s-'+id).innerHTML=' <span class="err">Not saved. Try again.</span>'}},900)}));
