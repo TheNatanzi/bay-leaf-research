@@ -294,6 +294,7 @@ function draw(){
       if(ri&&ri.lo<ri.hi) rLbl+='<div style="font-size:13px;font-weight:700;color:#b45309">Published range '+money(ri.lo)+'–'+money(ri.hi)+(o.rent_unit==='hr'?'/hr':'')+'</div>';
     }
     return '<div class="opt'+(cur&&cur.o.id===o.id?' on':'')+(r.fits?'':' off')+'" data-id="'+o.id+'"><span class="dot"></span><span class="nm">'+o.name+'</span><span class="pp">'+rLbl+'</span><div class="meta">'+tags+'</div></div>';}).join('');
+  $('opts').parentNode.classList.toggle('many',R.length>5);
   $('opts').querySelectorAll('.opt').forEach(el=>el.onclick=()=>{const r=R.find(r=>r.o.id===el.dataset.id);if(r.fits){S.pick=el.dataset.id;draw();}});
   const t=$('t'); t.querySelectorAll('tr:not(:first-child)').forEach(r=>r.remove());
   let f='';
