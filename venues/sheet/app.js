@@ -333,7 +333,7 @@ function draw(){
   // purple = the figure moves when guests or hours move
   const mv=(dg,dh)=>{const og=S.g,oh=S.h;S.g+=dg;S.h+=dh;const r=cost(o);S.g=og;S.h=oh;const m={};r.rows.forEach(({l,x})=>m[l.id]=x.amt);return m;};
   const MG=mv(10,0),MH=mv(0,.5),LO=scen(0),HI=scen(1);
-  const fig=(x,mv)=>{if(!x)return '<span class="dash">—</span>';if(x.out)return '<span class="dash">—</span>';if(x.amt==null)return x.st==='na'?'$0':'<span class="dash">—</span>';return '<span class="'+(mv?'var':'')+'">'+money(x.amt)+'</span>';};
+  const fig=(x,mv)=>{if(!x)return '<span class="dash">—</span>';if(x.out)return '<span class="dash">—</span>';if(x.amt==null)return x.st==='na'?'$0':'<span class="dash">—</span>';if(x.amt===0&&x.st==='inc')return 'Included';return '<span class="'+(mv?'var':'')+'">'+money(x.amt)+'</span>';};
   const VAR=(l,x)=>x.amt!=null&&(MG[l.id]!==x.amt||MH[l.id]!==x.amt);
   const U=uni(c,LO,HI);summary(c,LO,HI,VAR,U);srcList(c);
   let grp=null;
@@ -502,7 +502,7 @@ function summary(c,LO,HI,VAR,U){U=U||c.rows;const T0=$('sum');const cnt=x=>!x.ou
     h+='<tr class="cat" data-g="'+g+'"><td><span class="tog">'+(op?'▼':'▶')+'</span>'+g+'<div class="q">'+known+'/'+all+' known</div></td>'+
       '<td class="n">'+(add?'<span class="dash">—</span>':fmt(a.s,a.u,a.v))+'</td><td class="n">'+(add?'<span class="dash">—</span>':fmt(b.s,b.u,b.v))+'</td><td class="n pick">'+fmt(p.s,p.u,p.v)+'</td>'+
       '<td class="n">'+(cr?'<span class="cred">'+money(cr)+'</span>':'')+(ct?'<span class="cred">'+ct+' perk'+(ct>1?'s':'')+'</span>':'')+'</td><td class="n out">'+(ou.length?(os?money(os):ou.length+' line'+(ou.length>1?'s':'')+', —'):'')+'</td></tr>';
-    if(op)L.forEach(({l,x})=>{const v=VAR(l,x),f1=y=>!y||y.out||y.apart||!cnt(y)&&y.st!=='na'?'<span class="dash">—</span>':y.amt==null?(y.st==='na'?'$0':'<span class="dash">—</span>'):'<span class="'+(v?'var':'')+'">'+money(y.amt)+'</span>';
+    if(op)L.forEach(({l,x})=>{const v=VAR(l,x),f1=y=>!y||y.out||y.apart||!cnt(y)&&y.st!=='na'?'<span class="dash">—</span>':y.amt==null?(y.st==='na'?'$0':'<span class="dash">—</span>'):y.amt===0&&y.st==='inc'?'Included':'<span class="'+(v?'var':'')+'">'+money(y.amt)+'</span>';
       h+='<tr class="sub'+(x.st==='na'?' dim':'')+'"><td>'+l.name+' <span class="chip '+CH[x.st][0]+'">'+CH[x.st][1]+'</span></td><td class="n">'+(add?'':f1(LO.m[l.id]))+'</td><td class="n">'+(add?'':f1(HI.m[l.id]))+'</td><td class="n pick">'+f1(x)+'</td>'+
         '<td class="n">'+(x.credit?'<span class="cred">'+money(x.credit)+'</span>':x.credit_text?'<span class="cred">'+x.credit_text+'</span>':'')+'</td><td class="n out">'+(x.out?(x.amt!=null?money(x.amt):CH[x.st][1]):'')+'</td></tr>';});});
   T0.innerHTML=h;$('accrow').onclick=()=>{S.openCat=!S.openCat;draw();};T0.querySelectorAll('tr.cat').forEach(r=>r.onclick=()=>{S.open[r.dataset.g]=!S.open[r.dataset.g];draw();});}
