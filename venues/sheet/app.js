@@ -47,6 +47,7 @@ function psCalc(spec,pre){const P=(D.PS||{})[spec.k];if(D.abroad)return {st:'unk
 $('g').oninput=e=>{const m=D.bigmax-S.k;S.g=Math.min(+e.target.value,m);e.target.value=S.g;S.pick=null;draw()};$('k').oninput=e=>{S.k=Math.min(+e.target.value,D.bigmax-+$('g').min);e.target.value=S.k;if(S.g+S.k>D.bigmax){S.g=D.bigmax-S.k;$('g').value=S.g;}S.pick=null;draw()};$('h').oninput=e=>{S.h=+e.target.value;S.xbHand=0;draw()};
 $('gn').onchange=e=>{S.g=Math.max(1,Math.round(+e.target.value||0));$('g').value=Math.min(S.g,+$('g').max);S.pick=null;draw();};
 const CH={inc:['inc','Included'],venue:['venue','Venue price'],own:['own','Your price'],req:['req','Required'],unk:['unk','Needs confirmation'],na:['na','Not needed'],apart:['apart','Paid early'],flag:['flagc','Label']};
+const escLim=t=>String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const START=D.start||18;
 for(const [kind, entry] of Object.entries(D.barpkgs||{})){
   if(Array.isArray(entry))continue;
@@ -61,7 +62,7 @@ function line0(l,o){
   if(['ceremony_fee','flip_fee'].includes(l.id)&&!S.cer) return {st:'na',why:'Ceremony switch is off'};
   if(['wedding_cake','cake_cutting'].includes(l.id)&&!S.cake) return {st:'na',why:'Cake switch is off'};
   if(['bartenders','bar_alcohol','corkage','liquor_liability'].includes(l.id)&&S.alc==='none') return {st:'na',why:'Alcohol set to none'};
-  if(D.pkgs&&D.pkgs.catering_food&&l.id!=='catering_food'){const cp=pk('catering_food');if(cp&&cp.inc&&cp.inc.includes(l.id))return {st:'inc',why:'Included in '+cp.name+' package',q:cp.q,amt:0,src:cp.src};}
+  if(D.pkgs&&D.pkgs.catering_food&&l.id!=='catering_food'){const cp=pk('catering_food');if(cp&&cp.inc&&cp.inc.includes(l.id)){const lim=cp.inc_note&&cp.inc_note[l.id];return lim?{st:'inc',why:'Included in '+cp.name+' package: '+lim,q:cp.q,amt:0,src:cp.src,lim:lim}:{st:'inc',why:'Included in '+cp.name+' package',q:cp.q,amt:0,src:cp.src};}}
   if(S.alc==='byo'&&D.byo){const B=D.byo,dr=Math.round(g*B.drink_ratio);
     if(l.id==='bar_alcohol')return B.fee?{st:'venue',why:B.fee_name.replace(/^./,c=>c.toUpperCase())+': '+money(B.fee)+' flat',q:B.fee_q||'',amt:B.fee,src:B.cork_src,own_alc:{dr,rate:B.pp_drinker}}:{st:'na',why:'No venue bar charge (BYO)',own_alc:{dr,rate:B.pp_drinker},src:B.cork_src};
     if(l.id==='corkage'){if(B.corkage==null)return {st:'unk',why:'Corkage: not stated'};const bt=Math.ceil(dr*B.bottles_per_drinker);
@@ -333,7 +334,7 @@ function draw(){
   // purple = the figure moves when guests or hours move
   const mv=(dg,dh)=>{const og=S.g,oh=S.h;S.g+=dg;S.h+=dh;const r=cost(o);S.g=og;S.h=oh;const m={};r.rows.forEach(({l,x})=>m[l.id]=x.amt);return m;};
   const MG=mv(10,0),MH=mv(0,.5),LO=scen(0),HI=scen(1);
-  const fig=(x,mv)=>{if(!x)return '<span class="dash">—</span>';if(x.out)return '<span class="dash">—</span>';if(x.amt==null)return x.st==='na'?'$0':'<span class="dash">—</span>';if(x.amt===0&&x.st==='inc')return 'Included';return '<span class="'+(mv?'var':'')+'">'+money(x.amt)+'</span>';};
+  const fig=(x,mv)=>{if(!x)return '<span class="dash">—</span>';if(x.out)return '<span class="dash">—</span>';if(x.amt==null)return x.st==='na'?'$0':'<span class="dash">—</span>';if(x.amt===0&&x.st==='inc')return x.lim?'Included: '+escLim(x.lim):'Included';return '<span class="'+(mv?'var':'')+'">'+money(x.amt)+'</span>';};
   const VAR=(l,x)=>x.amt!=null&&(MG[l.id]!==x.amt||MH[l.id]!==x.amt);
   const U=uni(c,LO,HI);summary(c,LO,HI,VAR,U);srcList(c);
   let grp=null;
@@ -502,7 +503,7 @@ function summary(c,LO,HI,VAR,U){U=U||c.rows;const T0=$('sum');const cnt=x=>!x.ou
     h+='<tr class="cat" data-g="'+g+'"><td><span class="tog">'+(op?'▼':'▶')+'</span>'+g+'<div class="q">'+known+'/'+all+' known</div></td>'+
       '<td class="n">'+(add?'<span class="dash">—</span>':fmt(a.s,a.u,a.v))+'</td><td class="n">'+(add?'<span class="dash">—</span>':fmt(b.s,b.u,b.v))+'</td><td class="n pick">'+fmt(p.s,p.u,p.v)+'</td>'+
       '<td class="n">'+(cr?'<span class="cred">'+money(cr)+'</span>':'')+(ct?'<span class="cred">'+ct+' perk'+(ct>1?'s':'')+'</span>':'')+'</td><td class="n out">'+(ou.length?(os?money(os):ou.length+' line'+(ou.length>1?'s':'')+', —'):'')+'</td></tr>';
-    if(op)L.forEach(({l,x})=>{const v=VAR(l,x),f1=y=>!y||y.out||y.apart||!cnt(y)&&y.st!=='na'?'<span class="dash">—</span>':y.amt==null?(y.st==='na'?'$0':'<span class="dash">—</span>'):y.amt===0&&y.st==='inc'?'Included':'<span class="'+(v?'var':'')+'">'+money(y.amt)+'</span>';
+    if(op)L.forEach(({l,x})=>{const v=VAR(l,x),f1=y=>!y||y.out||y.apart||!cnt(y)&&y.st!=='na'?'<span class="dash">—</span>':y.amt==null?(y.st==='na'?'$0':'<span class="dash">—</span>'):y.amt===0&&y.st==='inc'?(y.lim?'Included: '+escLim(y.lim):'Included'):'<span class="'+(v?'var':'')+'">'+money(y.amt)+'</span>';
       h+='<tr class="sub'+(x.st==='na'?' dim':'')+'"><td>'+l.name+' <span class="chip '+CH[x.st][0]+'">'+CH[x.st][1]+'</span></td><td class="n">'+(add?'':f1(LO.m[l.id]))+'</td><td class="n">'+(add?'':f1(HI.m[l.id]))+'</td><td class="n pick">'+f1(x)+'</td>'+
         '<td class="n">'+(x.credit?'<span class="cred">'+money(x.credit)+'</span>':x.credit_text?'<span class="cred">'+x.credit_text+'</span>':'')+'</td><td class="n out">'+(x.out?(x.amt!=null?money(x.amt):CH[x.st][1]):'')+'</td></tr>';});});
   T0.innerHTML=h;$('accrow').onclick=()=>{S.openCat=!S.openCat;draw();};T0.querySelectorAll('tr.cat').forEach(r=>r.onclick=()=>{S.open[r.dataset.g]=!S.open[r.dataset.g];draw();});}
