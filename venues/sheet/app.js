@@ -338,8 +338,11 @@ function draw(){
   const fig=(x,mv)=>{if(!x)return '<span class="dash">—</span>';if(x.out)return '<span class="dash">—</span>';if(x.amt==null)return x.st==='na'?'$0':'<span class="dash">—</span>';if(x.amt===0&&x.st==='inc')return x.lim?'Included: '+escLim(x.lim):'Included';return '<span class="'+(mv?'var':'')+'">'+money(x.amt)+'</span>';};
   const VAR=(l,x)=>x.amt!=null&&(MG[l.id]!==x.amt||MH[l.id]!==x.amt);
   const U=uni(c,LO,HI);summary(c,LO,HI,VAR,U);srcList(c);
-  let grp=null;
-  grouped(U).flatMap(([g,L])=>L).forEach(({l,x})=>{
+  let grp=null;const OL=listed();
+  const addListed=(g,head)=>{const A=OL[g];if(!A)return;delete OL[g];if(head){const h=t.insertRow();h.className='g';const hc=h.insertCell();hc.colSpan=7;hc.textContent=head;}
+    A.forEach(p=>{const cc=t.insertRow().insertCell();cc.colSpan=7;cc.innerHTML=opill(p.outside)+' '+listText(p)+sup(p.src)+'<div class="q">Listed price, as the listing wrote it. Not added to the total.</div>';});};
+  const GR=grouped(U),last={};GR.forEach(([g,L])=>last[L[L.length-1].l.id]=g);
+  GR.flatMap(([g,L])=>L).forEach(({l,x})=>{
     if(grpOf(l)!==grp){grp=grpOf(l);const r=t.insertRow();r.className='g';const cc=r.insertCell();cc.colSpan=7;cc.textContent=grp;}
     const r=t.insertRow(); if(x.st==='na')r.className='dim';
     const v=VAR(l,x);
@@ -349,7 +352,9 @@ function draw(){
     const pc=r.insertCell();pc.className='n pick';pc.innerHTML=fig(x,v)+(x.apart?'<div class="q">paid early, not in total</div>':'');
     const cr=r.insertCell();cr.className='n';cr.innerHTML=x.credit?'<span class="cred">'+money(x.credit)+'</span>':x.credit_text?'<span class="cred">'+x.credit_text+'</span>':'';
     const oc=r.insertCell();oc.className='n out';oc.innerHTML=x.out?(x.amt!=null?'<span class="'+(v?'var':'')+'">'+money(x.amt)+'</span>':CH[x.st][1]):'';
+    if(last[l.id])addListed(last[l.id]);
   });
+  {const rest=Object.keys(OL).flatMap(g=>OL[g]);Object.keys(OL).forEach(g=>delete OL[g]);if(rest.length){OL.other=rest;addListed('other','Other listed prices');}}
   const pl=(z)=>money(z.tot)+(z.unk||z.rq.length?'+':'');
   const tr=t.insertRow();tr.className='tot';tr.insertCell().innerHTML='<b>Total</b><div class="q">per guest below</div>';const tw=tr.insertCell();tw.className='why';
   tw.innerHTML='Lowest: '+LO.o.name+(LO.b&&LO.b.name?', '+LO.b.name:'')+' · Highest: '+HI.o.name+(HI.b&&HI.b.name?', '+HI.b.name:'');
@@ -478,6 +483,12 @@ const GORD=['Venue','Food & drink','Bar / Alcohol','People & music','Sound, ligh
 function grpOf(l){return BAR_IDS.includes(l.id)?'Bar / Alcohol':l.group;}
 function grouped(rows){const G={};rows.forEach(r=>{const g=grpOf(r.l);(G[g]=G[g]||[]).push(r);});
   return Object.keys(G).sort((a,b)=>(GORD.indexOf(a)+1||99)-(GORD.indexOf(b)+1||99)).map(g=>[g,G[g]]);}
+function listText(p){return p.text.replace(/^[^:$]{0,40} listing:\s*/,'').replace(/&/g,'&amp;').replace(/</g,'&lt;');}
+function listed(){const O={};(D.outside_prices||[]).forEach(p=>{const t=p.text;
+  const g=/\b(bar|drinks?|beverages?|wine|beer|cocktails?|corkage|liquor|alcohol)\b/i.test(t)&&!/rent|cater|menu|food/i.test(t)?'Bar / Alcohol'
+    :/per (person|guest|head)|\/ ?(person|guest)|cater|menu|dinner|lunch|brunch|buffet|plated|food/i.test(t)&&!/rent/i.test(t)?'Food & drink'
+    :/rent|venue|facility|site fee|buyout|per (hour|day|event)|\/ ?(hour|day|event)|\d guests|estimat|ceremony|reception/i.test(t)?'Venue':'other';
+  (O[g]=O[g]||[]).push(p);});return O;}
 function opill(n){return n?' <span class="opill" title="Outside source, not from the venue">OSS</span>':'';}
 function outOf(id){const s=(D.sources||[]).find(s=>s.id===id);return s&&s.outside?s.outside:'';}
 function sup(id){const i=(D.sources||[]).findIndex(s=>s.id===id);return i<0?'':'<sup><a href="#src-'+(i+1)+'" title="'+D.sources[i].name.replace(/"/g,'')+'">'+(i+1)+'</a></sup>';}
