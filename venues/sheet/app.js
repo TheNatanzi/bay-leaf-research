@@ -69,6 +69,7 @@ function line0(l,o){
       return B.corkage?{st:'venue',why:bt+' bottles × $'+B.corkage+' corkage'+(B.cork_note?' · '+B.cork_note:''),q:B.cork_q,amt:bt*B.corkage,src:B.cork_src}:{st:'inc',why:'No corkage fee',q:B.cork_q,amt:0,src:B.cork_src};}}
   if(l.id==='corkage'&&D.byo&&S.alc!=='byo'&&S.alc!=='none')return {st:'na',why:'Using the venue bar: no corkage',q:D.byo.cork_q,src:D.byo.cork_src};
   if(l.id==='venue_rent'){const r=rentOf(o),ri=rentInfo(o),dn=dayLabel()+(seasonRent(o)?', '+D.seasons.find(z=>z.id===S.season).name:'');
+    if(r==null&&o.rent_noday)return {st:'venue',why:o.name+': '+(o.rent_note||'day not stated by the venue'),q:o.rent_q,amt:o.rent_noday,src:o.rent_src};
     if(r==null)return o.rent_unknown?{st:'unk',why:'Room rate needs confirmation'}:{st:'unk',why:o.name+', '+dn+' · ask for a quote',q:o.rent_q,src:o.rent_src};
     const tlbl=ri.hi>ri.lo?' · '+money(ri.lo)+'–'+money(ri.hi)+(o.rent_unit==='hr'?'/hr':'')+' published range. Budget uses '+(S.hiPrice?'high':'low')+' end.':'';
     if(o.rent_unit==='hr'){const hh=Math.max(S.h+(o.rent_pad_h||0),o.rent_min_h||0);return {st:'venue',why:o.name+', '+dn+': '+money(r)+' per hour × '+hh+' h'+(o.rent_pad_h?' ('+S.h+' h event + '+o.rent_pad_h+' h '+(o.rent_pad_note||'wind-down')+')':'')+(o.rent_min_h&&S.h+(o.rent_pad_h||0)<o.rent_min_h?' (minimum '+o.rent_min_h+' h)':'')+tlbl+(o.rent_note?' · '+o.rent_note:''),q:o.rent_q,amt:r*hh,src:o.rent_src};}
@@ -289,7 +290,7 @@ function draw(){
     let rLbl='—';
     if(r.fits){
       const rnt=rentOf(o),rx=r.c.rows.find(x=>x.l.id==='venue_rent');
-      if(rnt==null||o.rent_unknown) rLbl='—';
+      if(o.rent_noday) rLbl=money(o.rent_noday)+' (day not stated)'; else if(rnt==null||o.rent_unknown) rLbl='—';
       else if(o.rent_unit==='hr') rLbl=money(rnt)+'<span class="small" style="font-size:14px;font-weight:400"> /hr</span>';
       else {const a=(rx&&rx.x&&rx.x.amt!=null)?rx.x.amt:rnt;rLbl=money(a);}
       if(ri&&ri.lo<ri.hi) rLbl+='<div style="font-size:13px;font-weight:700;color:#b45309">Published range '+money(ri.lo)+'–'+money(ri.hi)+(o.rent_unit==='hr'?'/hr':'')+'</div>';
