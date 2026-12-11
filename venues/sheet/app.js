@@ -425,7 +425,7 @@ if(D.cer_note)$('cern').innerHTML=D.cer_note;S.cer=1;
 function fixHours(t){['h','hs','hx','hl'].forEach(i=>$(i).style.display='none');$('hfix').style.display='block';$('hfix').innerHTML=t;}
 if(D.hours_fixed)fixHours(D.hours_fixed);
 function outbox(){const u=D.outside_used||[];if(!u.length)return;const b=$('outbox');b.hidden=false;
-  b.innerHTML='<div>'+u.map(opill).join('')+'</div><div><b>Some prices on this sheet are from outside listings, not from the venue.</b> Confirm with the venue.</div>'
+  b.innerHTML='<div>'+opill(u.join(', '))+' = outside source, not from the venue: '+u.join(', ')+'</div>'
     +(D.outside_prices||[]).map(p=>'<div>'+opill(p.outside)+' '+p.text.replace(/&/g,'&amp;').replace(/</g,'&lt;')+sup(p.src)+'</div>').join('')
     +((D.outside_prices||[]).length?'<div class="q">Shown as the listing wrote them. Not added to the total.</div>':'');}
 function header(){const h=D.hdr;$('nm').textContent=h.name;document.title=h.name+' · Venue Sheet';let r='';
@@ -480,7 +480,7 @@ const GORD=['Venue','Food & drink','Bar / Alcohol','People & music','Sound, ligh
 function grpOf(l){return BAR_IDS.includes(l.id)?'Bar / Alcohol':l.group;}
 function grouped(rows){const G={};rows.forEach(r=>{const g=grpOf(r.l);(G[g]=G[g]||[]).push(r);});
   return Object.keys(G).sort((a,b)=>(GORD.indexOf(a)+1||99)-(GORD.indexOf(b)+1||99)).map(g=>[g,G[g]]);}
-function opill(n){return n?' <span class="opill">⚠ Outside source: '+n+'</span>':'';}
+function opill(n){return n?' <span class="opill" title="Outside source: '+n+' (not from the venue)">OSS</span>':'';}
 function outOf(id){const s=(D.sources||[]).find(s=>s.id===id);return s&&s.outside?s.outside:'';}
 function sup(id){const i=(D.sources||[]).findIndex(s=>s.id===id);return i<0?'':'<sup><a href="#src-'+(i+1)+'" title="'+D.sources[i].name.replace(/"/g,'')+'">'+(i+1)+'</a></sup>';}
 S.open=S.open||{};
