@@ -425,9 +425,7 @@ if(D.cer_note)$('cern').innerHTML=D.cer_note;S.cer=1;
 function fixHours(t){['h','hs','hx','hl'].forEach(i=>$(i).style.display='none');$('hfix').style.display='block';$('hfix').innerHTML=t;}
 if(D.hours_fixed)fixHours(D.hours_fixed);
 function outbox(){const u=D.outside_used||[];if(!u.length)return;const b=$('outbox');b.hidden=false;
-  b.innerHTML='<div>'+opill(1)+' = outside source, not from the venue</div>'
-    +(D.outside_prices||[]).map(p=>'<div>'+opill(p.outside)+' '+p.text.replace(/^[^:$]{0,40} listing:\s*/,'').replace(/&/g,'&amp;').replace(/</g,'&lt;')+sup(p.src)+'</div>').join('')
-    +((D.outside_prices||[]).length?'<div class="q">Shown as the listing wrote them. Not added to the total.</div>':'');}
+  b.innerHTML='<div>'+opill(1)+'</div>';}
 function header(){const h=D.hdr;$('nm').textContent=h.name;document.title=h.name+' · Venue Sheet';let r='';
   const all=(h.reviews||[]).filter(x=>x.rating!=null&&x.count),rv=all.filter(x=>!x.exclude);
   if(rv.length){const n=rv.reduce((a,x)=>a+x.count,0),avg=rv.reduce((a,x)=>a+x.rating*x.count,0)/n;
