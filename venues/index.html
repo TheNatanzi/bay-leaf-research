@@ -176,7 +176,7 @@ function cmp(a,b){const last=1e15,dir=asc?1:-1;if(sortK==='b'){const x=BEAUTY[a[
  if(sortK==='p'){const u={event:0,person:1,hour:2};const x=a[16]==null?last:u[a[17]]*1e9+a[16],y=b[16]==null?last:u[b[17]]*1e9+b[16];return (x===last||y===last)?x-y:(x-y)*dir||b[23]-a[23]}
  if(sortK==='c')return ((b[18]||-1)-(a[18]||-1))*dir||b[23]-a[23];return (b[23]-a[23])*dir||a[1].localeCompare(b[1])}
 const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];function fmtD(d){const m=/^\d{4}-(\d{2})-(\d{2})/.exec(d||'');return m?MON[+m[1]-1]+' '+(+m[2]):d}
-function osPill(r){if(!r[36])return null;const p=el('span','osp','OSS');p.title='Outside source: '+r[36]+' (not from the venue)';return p}
+function osPill(r){if(!r[36])return null;const p=el('span','osp','OSS');p.title='Outside source, not from the venue';return p}
 function ptd(r){const t=td(priceFor(r),'Price from','n'),x=osPill(r);if(x){t.classList.remove('n');t.appendChild(x)}return t}
 function td(text,key,cls){const t=el('td',cls||'');if(text){t.textContent=text}else{t.textContent='—';t.classList.add('none')}if(key)t.dataset.k=key;return t}
 function togSp(pid){if(openSet.has(pid))openSet.delete(pid);else openSet.add(pid);draw()}
