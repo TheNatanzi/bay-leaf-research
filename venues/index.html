@@ -33,7 +33,7 @@ tbody tr{cursor:pointer}tbody tr:hover{background:var(--accentbg)}.price tbody t
 .nm{font-weight:600}.xp{display:inline-block;width:28px;height:26px;margin-right:8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);cursor:pointer;font-size:.8rem;vertical-align:2px;line-height:1}tr.sp{cursor:default}tr.sp:hover{background:none}tr.sp.hide{display:none}tr.sp td{background:var(--bg);font-size:.95rem;color:var(--soft)}tr.sp td:first-child{padding-left:50px}.spm,.splist{display:none}.loc{color:var(--soft);font-size:.93rem}.none{color:var(--faint)}.best.unc{background:var(--bg);color:var(--soft);border:1px dashed var(--line)}.best{display:inline-block;margin-left:8px;padding:0 8px;border-radius:6px;background:var(--goodbg);color:var(--good);font-size:.82rem;font-weight:600;vertical-align:1px}
 .more{display:block;margin:14px auto 0;padding:11px 22px;border:1px solid var(--line);border-radius:10px;background:var(--card);cursor:pointer}
 .acts{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 4px}.acts a{padding:8px 14px;border:1px solid var(--line);border-radius:10px;background:var(--bg);text-decoration:none;color:var(--ink)}.acts a.main{background:var(--accent);border-color:var(--accent);color:#fff}
-.glance{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin:14px 0 16px}.cell{border:1px solid var(--line);border-radius:10px;padding:10px 12px}.cell .k{color:var(--soft);font-size:.88rem}.cell .v{font-weight:600;font-size:1.08rem}
+.glance{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin:14px 0 16px}.cell{border:1px solid var(--line);border-radius:10px;padding:10px 12px}.cell .k{color:var(--soft);font-size:.88rem}.cell .v{font-weight:600;font-size:1.08rem}.osp{display:block;margin-top:5px;padding:5px 9px;border:2px solid #ffb300;border-radius:8px;background:#b71c1c;color:#fff;font-weight:800;font-style:normal;font-size:1rem;line-height:1.2;letter-spacing:.02em;text-transform:uppercase;white-space:normal;width:fit-content;max-width:100%;overflow-wrap:anywhere}.cell.wide{grid-column:span 2}
 .sec{border-top:1px solid var(--line);margin-top:16px;padding-top:12px}.sec h3{font-size:1.05rem;font-weight:600;margin:0 0 6px;display:flex;justify-content:space-between;align-items:center;gap:10px}
 .sec ul{margin:0;padding-left:20px}.sec li{margin:4px 0}.srcbtn{font-size:.88rem;padding:3px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);cursor:pointer;color:var(--soft);white-space:nowrap}
 .src{display:none;margin:3px 0 8px;padding:6px 10px;border-left:3px solid var(--line);color:var(--soft);font-size:.92rem;overflow-wrap:anywhere}.showsrc .src{display:block}
@@ -109,6 +109,7 @@ table.price{border-collapse:collapse;min-width:1050px;width:100%;background:var(
   <label><input type="checkbox" id="hp"> Price known</label><label><input type="checkbox" id="byo"> BYO allowed</label><label><input type="checkbox" id="ho"> Outdoor space</label><label title="Posts, stories, videos and listings about this venue on other sites"><input type="checkbox" id="sm"> Has posts about it</label>
   <label><input type="checkbox" id="unnamed"> Include <span id="un"></span> unnamed marketplace listings</label>
   <label><input type="checkbox" id="resto"> Show <span id="rn"></span> restaurants with no wedding or 100+ guest evidence</label>
+  <label id="shelfl"><input type="checkbox" id="shelf"> Show <span id="sn"></span> venues under 200 seated (shelved)</label>
   <button class="btn" id="reset" style="padding:5px 12px">Clear</button><span class="count" id="count">Loading the venue list</span>
  </div>
 </div>
@@ -164,7 +165,7 @@ function priceFor(r){const R=r[35];if(!R||!R.length)return r[9]||'';const g=+$('
  return b?'from '+m(b[1])+SU[b[0][6]]+nm(b[0])+', '+b[2]:(r[9]||'')}
 function passes(r){const q=$('q').value.trim().toLowerCase(),c=$('county').value,g=+$('minG').value||0,l=+$('late').value||0,ca=$('cater').value,mb=$('minB').value,bv=BEAUTY[r[0]];
  if(mb){if(mb==='rated'&&!bv)return false;if(mb==='unrated'&&bv)return false;if(+mb&&!(bv>=+mb))return false;}
- if(!$('unnamed').checked&&r[24])return false;if(!$('resto').checked&&r[29])return false;if(c&&r[3]!==c)return false;if(g&&!(r[7]>=g))return false;if(l&&!(r[18]>=l))return false;if(ca&&r[19]!==ca)return false;const pk=$('pk').value,ou=$('out').value,kn=r[32]?(r[32].length>3?r[32][2]:r[32][0]):0,os=r[31]?r[31][0]:'none';
+ if(!$('unnamed').checked&&r[24])return false;if(!$('resto').checked&&r[29])return false;if(!$('shelf').checked&&r[37]==='out')return false;if(c&&r[3]!==c)return false;if(g&&!(r[7]>=g))return false;if(l&&!(r[18]>=l))return false;if(ca&&r[19]!==ca)return false;const pk=$('pk').value,ou=$('out').value,kn=r[32]?(r[32].length>3?r[32][2]:r[32][0]):0,os=r[31]?r[31][0]:'none';
  if(pk&&!(pk==='most'?kn>=5:pk==='some'?kn>=2&&kn<5:pk==='little'?kn===1:kn===0))return false;
  if(ou&&!(ou===os||(ou==='any'&&os!=='none'&&os!=='waiting')))return false;
  if($('hp').checked&&!r[9])return false;const fi=$('fit').value;if(fi&&!(r[11]===1&&(fi==='b'||/^confirmed/i.test(r[34]||''))))return false;if($('sm').checked&&!r[33])return false;if($('byo').checked&&r[20]!=='Venue bar or BYO'&&r[20]!=='BYO only')return false;if($('ho').checked&&!r[10])return false;
@@ -175,6 +176,8 @@ function cmp(a,b){const last=1e15,dir=asc?1:-1;if(sortK==='b'){const x=BEAUTY[a[
  if(sortK==='p'){const u={event:0,person:1,hour:2};const x=a[16]==null?last:u[a[17]]*1e9+a[16],y=b[16]==null?last:u[b[17]]*1e9+b[16];return (x===last||y===last)?x-y:(x-y)*dir||b[23]-a[23]}
  if(sortK==='c')return ((b[18]||-1)-(a[18]||-1))*dir||b[23]-a[23];return (b[23]-a[23])*dir||a[1].localeCompare(b[1])}
 const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];function fmtD(d){const m=/^\d{4}-(\d{2})-(\d{2})/.exec(d||'');return m?MON[+m[1]-1]+' '+(+m[2]):d}
+function osPill(r){return r[36]?el('span','osp','OUTSIDE SOURCE: '+r[36]):null}
+function ptd(r){const t=td(priceFor(r),'Price from','n'),x=osPill(r);if(x){t.classList.remove('n');t.appendChild(x)}return t}
 function td(text,key,cls){const t=el('td',cls||'');if(text){t.textContent=text}else{t.textContent='—';t.classList.add('none')}if(key)t.dataset.k=key;return t}
 function togSp(pid){if(openSet.has(pid))openSet.delete(pid);else openSet.add(pid);draw()}
 function pimg(u,c){const i=document.createElement('img');i.className=c;i.src=u;i.alt='';i.loading='lazy';i.referrerPolicy='no-referrer';i.onerror=()=>i.remove();return i}
@@ -194,7 +197,7 @@ function draw(){const tb=$('tb');tb.textContent='';shown.slice(0,limit).forEach(
  bs.value=BEAUTY[r[0]]||'';
  bs.onchange=e=>{e.stopPropagation();const v=bs.value?+bs.value:null;bs.className=bCls(v);saveBeauty(r[0],v)};
  bt.appendChild(bs);tr.appendChild(bt);
- tr.appendChild(td(r[7]?'Up to '+r[7].toLocaleString():'','Guests','n'));tr.appendChild(td(priceFor(r),'Price from','n'));tr.appendChild(td(r[8],'Closes','n'));
+ tr.appendChild(td(r[7]?'Up to '+r[7].toLocaleString():'','Guests','n'));tr.appendChild(ptd(r));tr.appendChild(td(r[8],'Closes','n'));
  tr.appendChild(td(r[26],'Music cutoff','n'));tr.appendChild(td(r[19],'Catering'));tr.appendChild(td(r[20],'Alcohol'));tr.appendChild(td(r[10]?'Yes':'','Outdoor'));
  const kt=td(r[32]&&r[32].length>3?r[32][2]+' of '+r[32][3]:'','Key costs known','n');if(r[32])kt.title=r[32][0]+' of '+r[32][1]+' cost lines known in all';tr.appendChild(kt);
  const ot=el('td','');ot.dataset.k='Contact';if(r[31]){const pl=el('span','pill st-'+r[31][0],r[31][1]+(r[31][2]?' · '+fmtD(r[31][2]):''));pl.title=r[31][3].map(x=>x[1]+(x[2]?' '+fmtD(x[2]):'')).join(' → ');ot.appendChild(pl)}else{ot.textContent='Not contacted';ot.classList.add('none')}tr.appendChild(ot);
@@ -268,7 +271,7 @@ function evalTable(t,pcts,g,h){const rows=[];let m=0,known=0;const sub={lo:0,hi:
  if(known>0)pcts.forEach(p=>{const i=Math.min(t.ppick[p.kind]||0,p.opts.length-1);const lo=p.opts[0].pct*sub.lo/100,hi=p.opts[p.opts.length-1].pct*sub.hi/100,pk=p.opts[i].pct*sub.pk/100;tot.lo+=lo;tot.hi+=hi;tot.pk+=pk;prow.push({kind:p.kind,label:p.label,opts:p.opts,lo,hi,pk})});
  return {rows,m,known,sub,dep,prow,tot,plus:known<m}}
 /*CALC-END*/
-function cell(k,v){const c=el('div','cell');c.appendChild(el('div','k',k));c.appendChild(el('div','v'+(v?'':' none'),v||'Not found yet'));return c}
+function cell(k,v,x){const c=el('div','cell');c.appendChild(el('div','k',k));c.appendChild(el('div','v'+(v?'':' none'),v||'Not found yet'));if(x){c.appendChild(x);c.classList.add('wide')}return c}
 let routeTok=0,fromList=false,savedY=0;
 function openVenue(r){if(SHEET){location.href='sheet/#v='+encodeURIComponent(r[0]);return}fromList=true;location.hash='#v='+encodeURIComponent(r[0])}
 function route(){const m=/^#v=(.+)$/.exec(location.hash);if(!D.length)return;
@@ -283,7 +286,7 @@ async function showVenue(r){const tok=++routeTok,B=$('vbody');B.textContent='';
  const a=el('div','acts');const link=(t,h,m)=>{const x=el('a',m?'main':'',t);x.href=h;if(/^http/.test(h)){x.target='_blank';x.rel='noopener'}a.appendChild(x)};
  if(r[12])link('Visit website',r[12],true);else if(r[13])link('Open listing',r[13],false);if(r[21])link(r[21],'tel:'+r[21].replace(/\D/g,''));if(r[22])link(r[22],'mailto:'+r[22]);
  if(r[4]!=null&&!r[6])link('Map','https://www.openstreetmap.org/?mlat='+r[4]+'&mlon='+r[5]+'#map=16/'+r[4]+'/'+r[5]);B.appendChild(a);
- const g=el('div','glance');g.appendChild(cell('Guests',r[7]?'Up to '+r[7].toLocaleString():''));g.appendChild(cell('Price from',priceFor(r)));g.appendChild(cell('Closes',r[8]));
+ const g=el('div','glance');g.appendChild(cell('Guests',r[7]?'Up to '+r[7].toLocaleString():''));g.appendChild(cell('Price from',priceFor(r),osPill(r)));g.appendChild(cell('Closes',r[8]));
  g.appendChild(cell('Music cutoff',r[26]));g.appendChild(cell('Catering',r[19]));g.appendChild(cell('Alcohol',r[20]));B.appendChild(g);
  if(r[25])B.appendChild(el('div','note','A page says this place may be closed, renamed or no longer hosting events.'));
  const wait=el('div','note','Loading details');B.appendChild(wait);let d=null;
@@ -337,10 +340,10 @@ function details(d,B){if(!d){B.appendChild(el('div','note','No further details f
  if(d.rooms&&d.rooms.length){const s=el('div','sec');s.appendChild(el('h3','','Rooms and spaces'));const ul=el('ul');d.rooms.forEach(x=>ul.appendChild(el('li','',x)));s.appendChild(ul);B.appendChild(s)}
  B.appendChild(el('div','note','Figures come from public pages and directories. Nothing here is confirmed by the venue; check before relying on it.')).style.marginTop='18px'}
 (()=>{const t=document.querySelector('.top');if(!t)return;const set=()=>document.documentElement.style.setProperty('--toph',(getComputedStyle(t).position==='sticky'?t.offsetHeight:0)+'px');set();new ResizeObserver(set).observe(t);addEventListener('resize',set)})();
-fetch('data/venues.json').then(r=>{if(!r.ok)throw Error(r.status);return r.json()}).then(j=>{D=j.rows;MOVED=j.moved||{};SHEET=!!j.sheet;$('un').textContent=D.filter(r=>r[24]).length.toLocaleString();$('rn').textContent=D.filter(r=>r[29]).length.toLocaleString();
+fetch('data/venues.json').then(r=>{if(!r.ok)throw Error(r.status);return r.json()}).then(j=>{D=j.rows;MOVED=j.moved||{};SHEET=!!j.sheet;$('un').textContent=D.filter(r=>r[24]).length.toLocaleString();$('rn').textContent=D.filter(r=>r[29]).length.toLocaleString();{const n=D.filter(r=>r[37]==='out').length;$('sn').textContent=n.toLocaleString();$('shelfl').style.display=n?'':'none'}
  [...new Set(D.map(r=>r[3]).filter(Boolean))].sort().forEach(c=>$('county').appendChild(el('option','',c)));apply();route()}).catch(e=>{$('count').textContent='The venue list could not be loaded ('+e.message+')'});
-['q','county','fit','minB','minG','day','late','cater','pk','out','hp','byo','ho','unnamed','resto','sm'].forEach(i=>$(i).addEventListener('input',apply));
-$('reset').onclick=()=>{['q','county','fit','minB','minG','day','late','cater','pk','out'].forEach(i=>$(i).value='');['hp','byo','ho','unnamed','resto','sm'].forEach(i=>$(i).checked=false);sortK='rel';asc=true;mark();apply()};
+['q','county','fit','minB','minG','day','late','cater','pk','out','hp','byo','ho','unnamed','resto','shelf','sm'].forEach(i=>$(i).addEventListener('input',apply));
+$('reset').onclick=()=>{['q','county','fit','minB','minG','day','late','cater','pk','out'].forEach(i=>$(i).value='');['hp','byo','ho','unnamed','resto','shelf','sm'].forEach(i=>$(i).checked=false);sortK='rel';asc=true;mark();apply()};
 function mark(){document.querySelectorAll('th').forEach(t=>t.classList.toggle('sorted',t.dataset.s===sortK))}
 document.querySelectorAll('th[data-s]').forEach(th=>th.onclick=()=>{const k=th.dataset.s;asc=sortK===k?!asc:true;sortK=k;mark();shown.sort(cmp);limit=50;draw()});
 $('more').onclick=()=>{limit+=50;draw()};window.addEventListener('hashchange',route);
