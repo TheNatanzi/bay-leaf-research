@@ -250,7 +250,7 @@ function packageDescription(p, common){
 function renderPk(){let h='';
   Object.entries(D.pkgs||{}).forEach(([id,P])=>{const p=pk(id);
     h+='<div class="row"><b>'+(D.lines.find(l=>l.id===id)||{name:id}).name+'</b><div><select data-pk="'+id+'">'+P.map(x=>'<option value="'+x.id+'"'+(x.id===p.id?' selected':'')+'>'+x.name+' — '+pkLabel(x)+'</option>').join('')+'</select>'+
-      '<div class="pd">'+packageDescription(p,D.pkg_common_show?.[id])+sup(p.src||D.src_default)+'</div>'+(D.pkg_common_show&&D.pkg_common_show[id]?'<div class="pd"><b>All packages include:</b> '+D.pkg_common_show[id]+sup(D.src_default)+'</div>':'')+(p.note?'<div class="pd">'+p.note+'</div>':'')+'</div></div>';});
+      '<div class="pd">'+packageDescription(p,D.pkg_common_show?.[id])+sup(p.src||D.src_default)+opill(p.outside)+'</div>'+(D.pkg_common_show&&D.pkg_common_show[id]?'<div class="pd"><b>All packages include:</b> '+D.pkg_common_show[id]+sup(D.src_default)+'</div>':'')+(p.note?'<div class="pd">'+p.note+'</div>':'')+'</div></div>';});
   const BA=barList();
   if(BA.length>1){const cur=S.alc==='none'?'none':S.alc==='byo'?'byo':S.alc==='venue'?'venue':(S.pkg['bar_'+S.alc]||D.barpkgs[S.alc][0].id),b=BA.find(x=>x.id===cur)||BA[0];
     h+='<div class="row"><b>Bar package</b><div><select data-bar="1">'+BA.map(x=>'<option value="'+x.id+'"'+(x.id===b.id?' selected':'')+'>'+x.name+(x.byo?' — '+D.byo.short:x.cash?' — '+money(x.setup)+' set-up, guests pay':x.rate?' — '+money(x.rate)+' per guest':'')+'</option>').join('')+'</select>'+'<div class="pd">'+(b.id==='none'?'No additional bar package selected.':packageDescription(b))+ (b.id==='none'?'':sup(b.src||(b.byo?D.byo.cork_src:D.src_default)))+'</div>'+'%%XB%%</div></div>';}
@@ -295,7 +295,7 @@ function draw(){
       else {const a=(rx&&rx.x&&rx.x.amt!=null)?rx.x.amt:rnt;rLbl=money(a);}
       if(ri&&ri.lo<ri.hi) rLbl+='<div style="font-size:13px;font-weight:700;color:#b45309">Published range '+money(ri.lo)+'–'+money(ri.hi)+(o.rent_unit==='hr'?'/hr':'')+'</div>';
     }
-    return '<div class="opt'+(cur&&cur.o.id===o.id?' on':'')+(r.fits?'':' off')+'" data-id="'+o.id+'"><span class="dot"></span><span class="nm">'+o.name+'</span><span class="pp">'+rLbl+'</span><div class="meta">'+tags+'</div></div>';}).join('');
+    return '<div class="opt'+(cur&&cur.o.id===o.id?' on':'')+(r.fits?'':' off')+'" data-id="'+o.id+'"><span class="dot"></span><span class="nm">'+o.name+'</span><span class="pp">'+rLbl+(rLbl!=='—'?opill(o.outside):'')+'</span><div class="meta">'+tags+'</div></div>';}).join('');
   $('opts').parentNode.classList.toggle('many',R.length>5);
   $('opts').querySelectorAll('.opt').forEach(el=>el.onclick=()=>{const r=R.find(r=>r.o.id===el.dataset.id);if(r.fits){S.pick=el.dataset.id;draw();}});
   const t=$('t'); t.querySelectorAll('tr:not(:first-child)').forEach(r=>r.remove());
@@ -344,7 +344,7 @@ function draw(){
     const r=t.insertRow(); if(x.st==='na')r.className='dim';
     const v=VAR(l,x);
     r.insertCell().innerHTML='<b>'+l.name+'</b><div class="q">'+l.unit+'</div><span class="chip '+CH[x.st][0]+'">'+CH[x.st][1]+'</span>';
-    const w=r.insertCell();w.className='why';w.innerHTML=(x.why||'')+(x.src?sup(x.src):'')+'';
+    const w=r.insertCell();w.className='why';w.innerHTML=opill(x.src&&outOf(x.src))+(x.why||'')+(x.src?sup(x.src):'')+'';
     [LO.m[l.id],HI.m[l.id]].forEach(y=>{const cc=r.insertCell();cc.className='n';cc.innerHTML=l.id.startsWith('add-')||y?.apart?'<span class="dash">—</span>':fig(y,v);});
     const pc=r.insertCell();pc.className='n pick';pc.innerHTML=fig(x,v)+(x.apart?'<div class="q">paid early, not in total</div>':'');
     const cr=r.insertCell();cr.className='n';cr.innerHTML=x.credit?'<span class="cred">'+money(x.credit)+'</span>':x.credit_text?'<span class="cred">'+x.credit_text+'</span>':'';
@@ -424,6 +424,10 @@ if(D.day_note){$('dayn').style.display='block';$('dayn').innerHTML=D.day_note;}
 if(D.cer_note)$('cern').innerHTML=D.cer_note;S.cer=1;
 function fixHours(t){['h','hs','hx','hl'].forEach(i=>$(i).style.display='none');$('hfix').style.display='block';$('hfix').innerHTML=t;}
 if(D.hours_fixed)fixHours(D.hours_fixed);
+function outbox(){const u=D.outside_used||[];if(!u.length)return;const b=$('outbox');b.hidden=false;
+  b.innerHTML='<div>'+u.map(opill).join('')+'</div><div><b>Some prices on this sheet are from outside listings, not from the venue.</b> Confirm with the venue.</div>'
+    +(D.outside_prices||[]).map(p=>'<div>'+opill(p.outside)+' '+p.text.replace(/&/g,'&amp;').replace(/</g,'&lt;')+sup(p.src)+'</div>').join('')
+    +((D.outside_prices||[]).length?'<div class="q">Shown as the listing wrote them. Not added to the total.</div>':'');}
 function header(){const h=D.hdr;$('nm').textContent=h.name;document.title=h.name+' · Venue Sheet';let r='';
   const all=(h.reviews||[]).filter(x=>x.rating!=null&&x.count),rv=all.filter(x=>!x.exclude);
   if(rv.length){const n=rv.reduce((a,x)=>a+x.count,0),avg=rv.reduce((a,x)=>a+x.rating*x.count,0)/n;
@@ -476,6 +480,8 @@ const GORD=['Venue','Food & drink','Bar / Alcohol','People & music','Sound, ligh
 function grpOf(l){return BAR_IDS.includes(l.id)?'Bar / Alcohol':l.group;}
 function grouped(rows){const G={};rows.forEach(r=>{const g=grpOf(r.l);(G[g]=G[g]||[]).push(r);});
   return Object.keys(G).sort((a,b)=>(GORD.indexOf(a)+1||99)-(GORD.indexOf(b)+1||99)).map(g=>[g,G[g]]);}
+function opill(n){return n?' <span class="opill">⚠ Outside source: '+n+'</span>':'';}
+function outOf(id){const s=(D.sources||[]).find(s=>s.id===id);return s&&s.outside?s.outside:'';}
 function sup(id){const i=(D.sources||[]).findIndex(s=>s.id===id);return i<0?'':'<sup><a href="#src-'+(i+1)+'" title="'+D.sources[i].name.replace(/"/g,'')+'">'+(i+1)+'</a></sup>';}
 S.open=S.open||{};
 function uni(c,LO,HI){const U=c.rows.slice();[[LO,'Lowest'],[HI,'Highest']].forEach(([Z,nm])=>Z.c.rows.forEach(({l},i)=>{if(U.some(z=>z.l.id===l.id))return;const prev=i?Z.c.rows[i-1].l.id:null,j=prev?U.findIndex(z=>z.l.id===prev):-1;U.splice(j+1,0,{l,x:{st:'na',why:'Only in the '+nm+' column (not in your pick)'}});}));return U;}
@@ -557,7 +563,7 @@ function extras(){if(!D.kids&&!(D.notes||[]).some(n=>n.kid))(D.notes=D.notes||[]
   $('acts').innerHTML=b;}
 function tab(w){['price','detail'].forEach(x=>{$('tab-'+x).hidden=x!==w;document.querySelector('.tabs [data-t='+x+']').classList.toggle('on',x===w);});}
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>tab(b.dataset.t));
-header();detail();
+header();outbox();detail();
 if(D.closed_at_address){
   document.querySelector('.tabs [data-t=price]').hidden=true;
   tab('detail');
