@@ -47,6 +47,7 @@ function psCalc(spec,pre){const P=(D.PS||{})[spec.k];if(D.abroad)return {st:'unk
 $('g').oninput=e=>{const m=D.bigmax-S.k;S.g=Math.min(+e.target.value,m);e.target.value=S.g;S.pick=null;draw()};$('k').oninput=e=>{S.k=Math.min(+e.target.value,D.bigmax-+$('g').min);e.target.value=S.k;if(S.g+S.k>D.bigmax){S.g=D.bigmax-S.k;$('g').value=S.g;}S.pick=null;draw()};$('h').oninput=e=>{S.h=+e.target.value;S.xbHand=0;draw()};
 $('gn').onchange=e=>{S.g=Math.max(1,Math.round(+e.target.value||0));$('g').value=Math.min(S.g,+$('g').max);S.pick=null;draw();};
 const CH={inc:['inc','Included'],venue:['venue','Venue price'],own:['own','Your price'],req:['req','Required'],unk:['unk','Needs confirmation'],na:['na','Not needed'],apart:['apart','Paid early'],flag:['flagc','Label']};
+const chipOf=x=>x.os&&x.st==='venue'?['venue','Listing price']:CH[x.st];
 const escLim=t=>String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const START=D.start||18;
 for(const [kind, entry] of Object.entries(D.barpkgs||{})){
@@ -55,7 +56,8 @@ for(const [kind, entry] of Object.entries(D.barpkgs||{})){
   D.barpkgs[kind]=[{...entry,id:entry.id||kind,hours:entry.hours??(hours?Number(hours[1]):undefined)}];
 }
 // one line for one space option
-function line(l,o){const x0=line0(l,o);if(x0&&!x0.src&&x0.st!=='unk'&&D.facts[l.id]){const f=D.facts[l.id];x0.src=(f&&(f.src||(f.byopt&&((f.byopt[o.id]||{}).src))))||D.src_default;}return x0;}
+function line(l,o){const x0=line0(l,o);if(x0&&!x0.src&&x0.st!=='unk'&&D.facts[l.id]){const f=D.facts[l.id],e=f.byopt?(f.byopt[o.id]||f.other):f;x0.src=(e&&e.src)||f.src||D.src_default;if(e&&e.outside)x0.os=e.outside;}if(x0)x0.os=x0.os||osOf(x0.src);return x0;}
+function osOf(src){return src==='ours'?'':outOf(src||D.src_default);}
 function line0(l,o){
   const g=D.kids?S.g:T(),end=START+S.h; let f=D.facts[l.id]; if(f&&f.byopt) f=f.byopt[o.id]||f.other||null;
   if(l.id==='fnb_minimum'&&o.unlinked_minimum)return {st:'req',why:'Food and beverage minimum needs confirmation for this room and date',q:o.rent_q,src:o.rent_src,amt:null,miss:1};
@@ -89,7 +91,7 @@ function line0(l,o){
     }
     if(o.ot_hr){const hh=Math.ceil(S.h-o.block-1e-9);return {st:'venue',why:hh+' h past the '+o.block+'-hour block × '+money(o.ot_hr)+' per hour'+(o.block_note?' ('+o.block_note+')':''),q:o.ot_q,amt:hh*o.ot_hr,src:o.ot_src};}
     if(!o.ot_half)return {st:'venue',why:(S.h-o.block)+' h past the '+o.block+'-hour block'+(o.block_note?' ('+o.block_note+')':'')+' · price: ask',q:o.ot_q,amt:null,miss:1,src:o.ot_src};
-    const halves=(S.h-o.block)*2; return {st:'venue',why:(S.h-o.block)+' hour(s) past the '+o.block+'-hour block = '+halves+' × '+money(o.ot_half)+' per half hour'+(o.ot_note?'. '+o.ot_note:''),q:o.ot_q,amt:halves*o.ot_half};
+    const halves=(S.h-o.block)*2; return {st:'venue',why:(S.h-o.block)+' hour(s) past the '+o.block+'-hour block = '+halves+' × '+money(o.ot_half)+' per half hour'+(o.ot_note?'. '+o.ot_note:''),q:o.ot_q,amt:halves*o.ot_half,src:o.ot_src};
   }
   if(!f) return {st:'unk',why:'Not stated'};
   switch(f.t){
@@ -98,12 +100,12 @@ function line0(l,o){
       if(P){const p=pk(l.id);if(p.base){const b=rateOf(p),ex=Math.max(0,g-p.incl)*p.extra[S.day],own=(p.own_pp||0)*g;if(p.own_ps&&D.PS&&D.PS[p.own_ps]){p.own_pp=S.hiPrice&&D.PS[p.own_ps].hi!=null?D.PS[p.own_ps].hi:D.PS[p.own_ps].lo;}
           if((p.own_pp!=null||p.own_ps)&&!b&&!ex)return {st:'na',why:p.name+': food priced on the next line from your price sheet'+((D.facts.outside_cater_fee||{}).rate?'; the venue fee is its own line':'; any venue fee for outside caterers: ask'),q:p.q,amt:0,src:p.src,own_food:{rate:p.own_pp,g}};
           return {st:'venue',why:p.name+(p.food?' (package with food): ':' (venue service, no food): ')+money(b)+' base (≤'+p.incl+' guests)'+(ex?' + '+(g-p.incl)+' × '+money(p.extra[S.day]):''),q:p.q,amt:b+ex,src:p.src,svc:1,own_food:{rate:p.own_pp,g}};}
-        rate=rateOf(p);nm=p.name+': ';q=p.q;if(rate==null)return {st:'unk',why:p.name+(p.rate_note?': '+p.rate_note:': no price for this day'),q,src:p.src};}
+        rate=rateOf(p);nm=p.name+': ';q=p.q;if(rate==null)return {st:'unk',why:p.name+(p.rate_note?': '+p.rate_note:': no price for this day'),q,src:p.src||D.src_default};}
       const K=D.kids&&D.kids.line===l.id?D.kids:null;
       if(K&&S.k){ka=S.k*K.rate;kid=' + '+S.k+' children × '+money(K.rate);}
-      return {st:f.st||'venue',why:nm+money(rate)+' × '+n+(D.kids?' adults':' guests')+kid+(P?'':'. '+f.note),q,amt:rate*n+ka,svc:f.svc,tax:f.tax};}
+      const pp=P?pk(l.id):null;return {st:f.st||'venue',why:nm+money(rate)+' × '+n+(D.kids?' adults':' guests')+kid+(P?'':'. '+f.note),q,amt:rate*n+ka,svc:f.svc,tax:f.tax,...(pp?{src:pp.src||D.src_default,os:pp.outside||''}:{})};}
     case 'bar': {const BP=(D.barpkgs||{})[S.alc],bp=BP?(BP.find(b=>b.id===S.pkg['bar_'+S.alc])||BP[0]):null;
-      if(bp&&bp.cash)return {st:'venue',why:bp.name+'. Set-up fee for 2 bars; drinks are paid by guests',q:bp.q,amt:bp.setup};
+      if(bp&&bp.cash)return {st:'venue',why:bp.name+'. Set-up fee for 2 bars; drinks are paid by guests',q:bp.q,amt:bp.setup,src:bp.src};
       const r=bp?bp.rate:f.rates[S.alc],BH=(bp&&bp.hours)||f.hours;
       if(!Number.isFinite(r))return {st:'unk',why:'Bar package price not stated'};
       let a=r*g,why=(bp?bp.name:f.names[S.alc])+': '+money(r)+' × '+g+' guests, '+BH+' h'+(bp&&bp.rate_note?' ('+bp.rate_note+')':''),miss=0;
@@ -139,7 +141,7 @@ function line0(l,o){
 }
 function barX(){if(S.alc==='none'||S.alc==='byo')return null;const BP=(D.barpkgs||{})[S.alc],bp=BP?(BP.find(b=>b.id===S.pkg['bar_'+S.alc])||BP[0]):null;let f=D.facts.bar_alcohol;if(f&&f.byopt)f=null;
   if(!bp&&!(f&&f.t==='bar'))return null;if(bp&&bp.cash)return {off:1};
-  const x=bp?bp.extra:(f.extra||{})[S.alc];return x?{x,name:bp?bp.name:(f.names||{})[S.alc]||'',q:bp?(bp.xq||bp.q):(f.xq||{})[S.alc]||f.q,hours:(bp&&bp.hours)||(f?f.hours:null)}:{off:1};}
+  const x=bp?bp.extra:(f.extra||{})[S.alc];return x?{src:bp?bp.src||D.src_default:f.src||D.src_default,os:bp?bp.outside:f.outside,x,name:bp?bp.name:(f.names||{})[S.alc]||'',q:bp?(bp.xq||bp.q):(f.xq||{})[S.alc]||f.q,hours:(bp&&bp.hours)||(f?f.hours:null)}:{off:1};}
 function barMax(){if(D.bar_xmax!=null)return {n:D.bar_xmax,why:'venue limit'+(D.bar_xmax_q?' ("'+D.bar_xmax_q+'")':'')};
   const b=barX(),e=D.options.map(o=>o.end_max);
   if(b?.hours&&D.bar_end!=null)return {n:Math.max(0,Math.floor(D.bar_end-START-b.hours)),why:'bar closes at '+clock(D.bar_end)};
@@ -157,9 +159,9 @@ function cost(o){
       x:A.rate==null?{st:'own',why:'No alcohol price on your sheet',amt:null,miss:1,src:'ours'}:{st:'own',why:(D.byo.what||'Your alcohol')+': $'+A.rate.toFixed(2)+' × '+A.dr+' drinkers ('+Math.round(D.byo.drink_ratio*100)+'% of guests)',q:D.byo.list_q,amt:A.rate*A.dr,src:'ours'}});}}
   (D.addons||[]).filter(a=>S.add[a.id]&&!a.kids).forEach(a=>{if(a.unit==='unknown'){rows.push({l:{id:'add-'+a.id,name:a.name,group:'Add-ons you ticked',unit:'unit not stated'},x:{st:'req',why:money(a.rate)+', but the packet does not say per guest or per display. Not counted: ask',q:a.q,amt:null,miss:1}});return;}const amt=a.unit==='pp'?a.rate*T():a.amt;
     rows.push({l:{id:'add-'+a.id,name:a.name,group:'Add-ons you ticked',unit:a.unit==='pp'?'per guest':'per event'},
-      x:{st:'venue',why:(a.unit==='pp'?money(a.rate)+' × '+T()+' guests':'Flat')+(a.note?'. '+a.note:''),q:a.q,amt,svc:a.svc,tax:a.tax}});});
+      x:{st:'venue',why:(a.unit==='pp'?money(a.rate)+' × '+T()+' guests':'Flat')+(a.note?'. '+a.note:''),q:a.q,amt,svc:a.svc,tax:a.tax,src:a.src,os:osOf(a.src)}});});
   {const b=barX(),XB=xbNow();if(b&&!b.off&&XB){const amt=XB*b.x*S.g;
-    const bi=rows.findIndex(r=>r.l.id==='bar_alcohol');rows.splice(bi<0?rows.length:bi+1,0,{l:{id:'xbar',name:'Extra bar hours',group:bi<0?'Bar':rows[bi].l.group,unit:'per guest per hour'},x:{st:'venue',why:XB+' extra hour'+(XB>1?'s':'')+' × $'+b.x.toFixed(2)+' × '+S.g+' guests = '+money(amt)+' ('+b.name+')'+(S.k?'. Counted for adults only':''),q:b.q,amt,svc:1,tax:1}});}}
+    const bi=rows.findIndex(r=>r.l.id==='bar_alcohol');rows.splice(bi<0?rows.length:bi+1,0,{l:{id:'xbar',name:'Extra bar hours',group:bi<0?'Bar':rows[bi].l.group,unit:'per guest per hour'},x:{st:'venue',why:XB+' extra hour'+(XB>1?'s':'')+' × $'+b.x.toFixed(2)+' × '+S.g+' guests = '+money(amt)+' ('+b.name+')'+(S.k?'. Counted for adults only':''),q:b.q,amt,svc:1,tax:1,src:b.src,os:b.os||osOf(b.src)}});}}
   rows.forEach(({l,x})=>{if((D.out_scope||['valet','planner']).includes(l.id)&&!['req','na','inc'].includes(x.st)&&!x.req)x.out=1;});
   if(D.svc_all)rows.forEach(({x})=>{if(x.st==='venue'&&x.amt&&!x.apart&&!x.out&&x.pct===undefined&&!x.min)x.svc=1;});
   for(const {x} of rows)if(Number.isFinite(x.amt))x.amt=cents(x.amt)/100;
@@ -253,14 +255,14 @@ function renderPk(){let h='';
       '<div class="pd">'+packageDescription(p,D.pkg_common_show?.[id])+sup(p.src||D.src_default)+opill(p.outside)+'</div>'+(D.pkg_common_show&&D.pkg_common_show[id]?'<div class="pd"><b>All packages include:</b> '+D.pkg_common_show[id]+sup(D.src_default)+'</div>':'')+(p.note?'<div class="pd">'+p.note+'</div>':'')+'</div></div>';});
   const BA=barList();
   if(BA.length>1){const cur=S.alc==='none'?'none':S.alc==='byo'?'byo':S.alc==='venue'?'venue':(S.pkg['bar_'+S.alc]||D.barpkgs[S.alc][0].id),b=BA.find(x=>x.id===cur)||BA[0];
-    h+='<div class="row"><b>Bar package</b><div><select data-bar="1">'+BA.map(x=>'<option value="'+x.id+'"'+(x.id===b.id?' selected':'')+'>'+x.name+(x.byo?' — '+D.byo.short:x.cash?' — '+money(x.setup)+' set-up, guests pay':x.rate?' — '+money(x.rate)+' per guest':'')+'</option>').join('')+'</select>'+'<div class="pd">'+(b.id==='none'?'No additional bar package selected.':packageDescription(b))+ (b.id==='none'?'':sup(b.src||(b.byo?D.byo.cork_src:D.src_default)))+'</div>'+'%%XB%%</div></div>';}
+    h+='<div class="row"><b>Bar package</b><div><select data-bar="1">'+BA.map(x=>'<option value="'+x.id+'"'+(x.id===b.id?' selected':'')+'>'+x.name+(x.byo?' — '+D.byo.short:x.cash?' — '+money(x.setup)+' set-up, guests pay':x.rate?' — '+money(x.rate)+' per guest':'')+'</option>').join('')+'</select>'+'<div class="pd">'+(b.id==='none'?'No additional bar package selected.':packageDescription(b))+ (b.id==='none'?'':sup(b.src||(b.byo?D.byo.cork_src:D.src_default))+opill(b.byo?D.byo.outside:b.outside))+'</div>'+'%%XB%%</div></div>';}
   let xr='';{const b=barX();if(b){if(b.off)xr='<div class="ad"><span><b>Extra bar hours</b> · <span class="dash">—</span> not offered with this bar package</span></div>';
     else{const m=barMax(),X=xbNow(),need=b.hours?Math.max(0,Math.ceil(S.h-b.hours-1e-9)):0;
       const note=S.xbHand?'set by hand · resets when hours or package change':(b.hours?'auto: '+S.h+' h event − '+b.hours+' h in package'+(need>m.n?', capped at '+m.n:''):'');
       xr='<div class="ad"><span class="step"><button data-xb="-1"'+(X<=0?' disabled':'')+'>−</button><b>'+X+'</b><button data-xb="1"'+(X>=m.n?' disabled':'')+'>+</button></span><span><b>Extra bar hours</b> · $'+b.x.toFixed(2)+'/guest/h'+(X?' · <b>'+X+' × $'+b.x.toFixed(2)+' × '+S.g+' = '+money(X*b.x*S.g)+'</b>':'')+'<span class="pd"> · max '+m.n+' ('+m.why+')</span>'+(note?'<div class="pd">'+note+'</div>':'')+'</span></div>';}}}
   h=h.replace('%%XB%%',xr?'<div class="xbar" style="margin-top:.5rem;padding-top:.5rem;border-top:1px dashed #b8c0cc">'+xr+'</div>':'');
   if((D.addons||[]).length){h+='<div class="row"><b>Add-ons</b><div>'+(D.addons||[]).map(a=>'<label class="ad"><input type="checkbox" data-ad="'+a.id+'"'+(S.add[a.id]?' checked':'')+'><span><b>'+a.name+'</b> · '+(a.unit==='unknown'?money(a.rate)+' (unit not stated)':a.unit==='pp'||a.kids?money(a.rate)+(a.kids?' each':' per guest'):money(a.amt))+
-    (a.kids&&S.add[a.id]?' · how many <input type="number" min="0" max="'+S.g+'" value="'+(S.n[a.id]||0)+'" data-n="'+a.id+'">':'')+(a.note?'<span class="pd"> · '+a.note+'</span>':'')+'</span></label>').join('')+'</div></div>';}
+    (a.kids&&S.add[a.id]?' · how many <input type="number" min="0" max="'+S.g+'" value="'+(S.n[a.id]||0)+'" data-n="'+a.id+'">':'')+(a.note?'<span class="pd"> · '+a.note+'</span>':'')+opill(osOf(a.src))+'</span></label>').join('')+'</div></div>';}
   if(h&&D.pkg_src)h+='<div class="q">Source: '+D.pkg_src+'.</div>';
   if(!h)h='<div class="none">No packages or add-ons listed by this venue yet. The first email asks for them.</div>';
   $('pk').innerHTML=h;
@@ -313,15 +315,15 @@ function draw(){
     if(curMin?.x.ownAsk){
       const tgt=curMin.x.target;
       const dn=dayLabel();
-      mb.innerHTML='<div class="fnb-card gap"><div class="fnb-hdr"><span class="fnb-title"><b>Food &amp; Beverage Minimum:</b> '+money(tgt)+' ('+dn+')</span><span class="fnb-badge gap">Ask if floor applies to outside caterers</span></div><div class="fnb-tip" style="border-top:0;margin-top:0;padding-top:0">💡 With your own caterer selected, confirm with the venue whether its '+money(tgt)+' minimum still applies, or pick a venue food package above to calculate the exact shortfall.</div></div>';
+      mb.innerHTML='<div class="fnb-card gap"><div class="fnb-hdr"><span class="fnb-title"><b>Food &amp; Beverage Minimum:</b> '+money(tgt)+opill(curMin.x.os)+' ('+dn+')</span><span class="fnb-badge gap">Ask if floor applies to outside caterers</span></div><div class="fnb-tip" style="border-top:0;margin-top:0;padding-top:0">💡 With your own caterer selected, confirm with the venue whether its '+money(tgt)+' minimum still applies, or pick a venue food package above to calculate the exact shortfall.</div></div>';
     } else if(curMin&&curMin.x&&curMin.x.target&&curMin.x.dayOk){
       const tgt=curMin.x.target,fb=curMin.x.fnbBase||0,gap=curMin.x.amt||0;
       const pct=Math.min(100,Math.round((fb/tgt)*100));
       const dn=dayLabel();
       if(gap>0){
-        mb.innerHTML='<div class="fnb-card gap"><div class="fnb-hdr"><span class="fnb-title"><b>Food &amp; Beverage Minimum:</b> '+money(tgt)+' required ('+dn+')</span><span class="fnb-badge gap">+'+money(gap)+' shortfall fee</span></div><div class="fnb-bar-wrap"><div class="fnb-bar" style="width:'+pct+'%"></div></div><div class="fnb-meta"><span><b>Your catering &amp; bar spend:</b> '+money(fb)+' ('+T()+' guests)</span><span><b>Shortfall gap:</b> '+money(gap)+' to reach '+money(tgt)+'</span></div><div class="fnb-tip">💡 <b>How it works:</b> The '+money(tgt)+' minimum includes your food and drinks. Because your current choices total '+money(fb)+', a '+money(gap)+' shortfall fee is added to reach the required floor. Upgrading food or adding drinks reduces this fee dollar-for-dollar.</div></div>';
+        mb.innerHTML='<div class="fnb-card gap"><div class="fnb-hdr"><span class="fnb-title"><b>Food &amp; Beverage Minimum:</b> '+money(tgt)+opill(curMin.x.os)+' required ('+dn+')</span><span class="fnb-badge gap">+'+money(gap)+' shortfall fee</span></div><div class="fnb-bar-wrap"><div class="fnb-bar" style="width:'+pct+'%"></div></div><div class="fnb-meta"><span><b>Your catering &amp; bar spend:</b> '+money(fb)+' ('+T()+' guests)</span><span><b>Shortfall gap:</b> '+money(gap)+' to reach '+money(tgt)+'</span></div><div class="fnb-tip">💡 <b>How it works:</b> The '+money(tgt)+' minimum includes your food and drinks. Because your current choices total '+money(fb)+', a '+money(gap)+' shortfall fee is added to reach the required floor. Upgrading food or adding drinks reduces this fee dollar-for-dollar.</div></div>';
       } else {
-        mb.innerHTML='<div class="fnb-card met"><div class="fnb-hdr"><span class="fnb-title"><b>Food &amp; Beverage Minimum:</b> '+money(tgt)+' required ('+dn+')</span><span class="fnb-badge met">✓ Minimum Met ($0 shortfall fee)</span></div><div class="fnb-bar-wrap"><div class="fnb-bar" style="width:100%"></div></div><div class="fnb-meta"><span><b>Your catering &amp; bar spend:</b> '+money(fb)+' ('+T()+' guests)</span><span><b>Status:</b> Satisfies the '+money(tgt)+' floor with $0 penalty</span></div></div>';
+        mb.innerHTML='<div class="fnb-card met"><div class="fnb-hdr"><span class="fnb-title"><b>Food &amp; Beverage Minimum:</b> '+money(tgt)+opill(curMin.x.os)+' required ('+dn+')</span><span class="fnb-badge met">✓ Minimum Met ($0 shortfall fee)</span></div><div class="fnb-bar-wrap"><div class="fnb-bar" style="width:100%"></div></div><div class="fnb-meta"><span><b>Your catering &amp; bar spend:</b> '+money(fb)+' ('+T()+' guests)</span><span><b>Status:</b> Satisfies the '+money(tgt)+' floor with $0 penalty</span></div></div>';
       }
     } else {
       mb.innerHTML='';
@@ -346,9 +348,9 @@ function draw(){
     if(grpOf(l)!==grp){grp=grpOf(l);const r=t.insertRow();r.className='g';const cc=r.insertCell();cc.colSpan=7;cc.textContent=grp;}
     const r=t.insertRow(); if(x.st==='na')r.className='dim';
     const v=VAR(l,x);
-    r.insertCell().innerHTML='<b>'+l.name+'</b><div class="q">'+l.unit+'</div><span class="chip '+CH[x.st][0]+'">'+CH[x.st][1]+'</span>';
-    const w=r.insertCell();w.className='why';w.innerHTML=opill(x.src&&outOf(x.src))+(x.why||'').split(' ('+((x.src&&outOf(x.src))||'\u0000')+')').join('')+(x.src?sup(x.src):'')+'';
-    [LO.m[l.id],HI.m[l.id]].forEach(y=>{const cc=r.insertCell();cc.className='n';cc.innerHTML=l.id.startsWith('add-')||y?.apart?'<span class="dash">—</span>':fig(y,v);});
+    r.insertCell().innerHTML='<b>'+l.name+'</b><div class="q">'+l.unit+'</div><span class="chip '+chipOf(x)[0]+'">'+chipOf(x)[1]+'</span>';
+    const w=r.insertCell();w.className='why';w.innerHTML=opill(x.os)+(x.why||'').split(' ('+(x.os||'\u0000')+')').join('')+(x.src?sup(x.src):'')+'';
+    [LO.m[l.id],HI.m[l.id]].forEach(y=>{const cc=r.insertCell();cc.className='n';cc.innerHTML=l.id.startsWith('add-')||y?.apart?'<span class="dash">—</span>':fig(y,v)+(y&&y.os&&y.amt!=null&&!x.os?opill(y.os):'');});
     const pc=r.insertCell();pc.className='n pick';pc.innerHTML=fig(x,v)+(x.apart?'<div class="q">paid early, not in total</div>':'');
     const cr=r.insertCell();cr.className='n';cr.innerHTML=x.credit?'<span class="cred">'+money(x.credit)+'</span>':x.credit_text?'<span class="cred">'+x.credit_text+'</span>':'';
     const oc=r.insertCell();oc.className='n out';oc.innerHTML=x.out?(x.amt!=null?'<span class="'+(v?'var':'')+'">'+money(x.amt)+'</span>':CH[x.st][1]):'';
@@ -520,7 +522,7 @@ function summary(c,LO,HI,VAR,U){U=U||c.rows;const T0=$('sum');const cnt=x=>!x.ou
       '<td class="n">'+(add?'<span class="dash">—</span>':fmt(a.s,a.u,a.v))+'</td><td class="n">'+(add?'<span class="dash">—</span>':fmt(b.s,b.u,b.v))+'</td><td class="n pick">'+fmt(p.s,p.u,p.v)+'</td>'+
       '<td class="n">'+(cr?'<span class="cred">'+money(cr)+'</span>':'')+(ct?'<span class="cred">'+ct+' perk'+(ct>1?'s':'')+'</span>':'')+'</td><td class="n out">'+(ou.length?(os?money(os):ou.length+' line'+(ou.length>1?'s':'')+', —'):'')+'</td></tr>';
     if(op)L.forEach(({l,x})=>{const v=VAR(l,x),f1=y=>!y||y.out||y.apart||!cnt(y)&&y.st!=='na'?'<span class="dash">—</span>':y.amt==null?(y.st==='na'?'$0':'<span class="dash">—</span>'):y.amt===0&&y.st==='inc'?(y.lim?'Included: '+escLim(y.lim):'Included'):'<span class="'+(v?'var':'')+'">'+money(y.amt)+'</span>';
-      h+='<tr class="sub'+(x.st==='na'?' dim':'')+'"><td>'+l.name+' <span class="chip '+CH[x.st][0]+'">'+CH[x.st][1]+'</span></td><td class="n">'+(add?'':f1(LO.m[l.id]))+'</td><td class="n">'+(add?'':f1(HI.m[l.id]))+'</td><td class="n pick">'+f1(x)+'</td>'+
+      h+='<tr class="sub'+(x.st==='na'?' dim':'')+'"><td>'+l.name+' '+opill(x.os)+' <span class="chip '+chipOf(x)[0]+'">'+chipOf(x)[1]+'</span></td><td class="n">'+(add?'':f1(LO.m[l.id]))+'</td><td class="n">'+(add?'':f1(HI.m[l.id]))+'</td><td class="n pick">'+f1(x)+'</td>'+
         '<td class="n">'+(x.credit?'<span class="cred">'+money(x.credit)+'</span>':x.credit_text?'<span class="cred">'+x.credit_text+'</span>':'')+'</td><td class="n out">'+(x.out?(x.amt!=null?money(x.amt):CH[x.st][1]):'')+'</td></tr>';});});
   T0.innerHTML=h;$('accrow').onclick=()=>{S.openCat=!S.openCat;draw();};T0.querySelectorAll('tr.cat').forEach(r=>r.onclick=()=>{S.open[r.dataset.g]=!S.open[r.dataset.g];draw();});}
 function srcList(c){const Q={};const add=(id,q)=>{if(!q)return;id=id||D.src_default;(Q[id]=Q[id]||new Set()).add(q);};
