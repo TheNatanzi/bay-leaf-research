@@ -12559,7 +12559,7 @@ SOFTWARE.
         aria-controls="neonFiltersDialog"
       >
         <span class="bay-summary-dot" aria-hidden="true"></span>
-        <span id="bayFilterSummary" class="bay-summary-text">200+ dinner</span>
+        <span id="bayFilterSummary" class="bay-summary-text">200+ seated</span>
         <span class="bay-summary-divider" aria-hidden="true"></span>
         <span class="bay-summary-action">
           <svg class="bay-summary-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
@@ -12597,14 +12597,14 @@ SOFTWARE.
     </div>
   </header>
 
-  <main class="neon-main"><section class="bv-intro" aria-label="About this list"><h1>Bay Area venues that seat 200 or more for dinner</h1><p>14 venues so far. Seating checked on each venue’s own website, Dec&nbsp;17,&nbsp;2026. Ask each venue about dancing.</p></section>
+  <main class="neon-main"><section class="bv-intro" aria-label="About this list"><h1>Bay Area venues for 200+ seated guests</h1><p>14 venues so far. Seating checked on each venue’s own website, Dec&nbsp;17,&nbsp;2026. Ask each venue about dancing.</p></section>
     <section class="neon-controls-card" aria-label="Filter venues">
       <div class="neon-sliders-grid">
         <div class="neon-slider-group">
           <div class="neon-slider-head">
             <label class="neon-slider-label" for="neonGuestSlider">
               <span>Guests</span>
-              <span class="neon-basis-tag" id="neonGuestBasisTag">Seated dinner</span>
+              <span class="neon-basis-tag" id="neonGuestBasisTag">Seated</span>
             </label>
             <span class="neon-slider-readout" id="neonGuestReadout">200+ guests</span>
           </div>
@@ -12784,15 +12784,15 @@ SOFTWARE.
             <label class="neon-radio-card">
               <input type="radio" name="neonCapacityBasis" value="dinner" id="neonBasisDinner" checked>
               <span class="neon-radio-content">
-                <span class="neon-radio-title">Seated dinner</span>
-                <span class="neon-radio-sub">Confirmed seated dinner capacity</span>
+                <span class="neon-radio-title">Seated</span>
+                <span class="neon-radio-sub">Confirmed seating capacity</span>
               </span>
             </label>
             <label class="neon-radio-card">
               <input type="radio" name="neonCapacityBasis" value="dance" id="neonBasisDance">
               <span class="neon-radio-content">
-                <span class="neon-radio-title">Seated dinner + dance floor</span>
-                <span class="neon-radio-sub">Confirmed seated dinner with dance floor</span>
+                <span class="neon-radio-title">Seated + dance floor</span>
+                <span class="neon-radio-sub">Confirmed seating with a dance floor</span>
               </span>
             </label>
             
@@ -12988,7 +12988,7 @@ addEventListener('DOMContentLoaded',()=>{
  const paint=()=>{
   const guests=text('neonGuestReadout'),kind=text('neonGuestBasisTag');
   const basis=text('neonPriceBasisTag'),price=text('neonPriceReadout');
-  const who=kind==='Seated dinner'&&/ guests$/.test(guests)?guests.replace(/ guests$/,' dinner'):guests+' \u00b7 '+kind;
+  const who=kind==='Seated'&&/ guests$/.test(guests)?guests.replace(/ guests$/,' seated'):guests+' \u00b7 '+kind;
   const money=price==='No limit'?(basis==='Per event'?'any price':basis+', any price'):(basis==='Minimum spend'?'Min. spend ':'')+price;
   line.textContent=who+' \u00b7 '+money;
  };
@@ -13007,7 +13007,7 @@ function dayName(n){return ['Sat','Fri','Sun','Mon–Thu','Day not specified'][n
 window.bayFacts=function(v,guests,day,rate,basis){
   const target=Number(guests)||0, low=Number(v.seats)||0, dance=Number(v.floor)||0;
   const showsDinner=basis==='dinner'||(basis==='viable'&&v.fitUnit==='dinner');
-  const fitNote=showsDinner || v.outdoorOnly ? '' : low>0 ? low.toLocaleString('en-US')+' dinner'+(low<target?' · below request':'') : 'Dinner seating to confirm';
+  const fitNote=showsDinner || v.outdoorOnly ? '' : low>0 ? low.toLocaleString('en-US')+' seated'+(low<target?' · below request':'') : 'Seating to confirm';
   const danceNote=basis==='dance'||v.outdoorOnly ? '' : dance ? dance.toLocaleString('en-US')+' with dancing' : '';
   const mapNote=v.approx?'Approximate city pin':'';
   const mins=(v.rates||[]).filter(x=>x[3]==='minimum_spend'&&x[5]>0);
@@ -13311,20 +13311,20 @@ function keepMapInView(){
   var CAPACITY_LABELS = {
     viable: {full:"Possible fit",short:"possible fit",summary:"possible fit",cardUnit:"capacity",unknownCard:"Size to confirm",unknownAria:"Capacity unconfirmed"},
     dinner: {
-      full: "Seated dinner",
-      short: "seated dinner",
-      summary: "seated dinner",
-      cardUnit: "dinner",
-      unknownCard: "Dinner cap. TBD",
-      unknownAria: "Reviewed dinner capacity unconfirmed"
+      full: "Seated",
+      short: "seated",
+      summary: "seated",
+      cardUnit: "seated",
+      unknownCard: "Seating unknown",
+      unknownAria: "Seated capacity unconfirmed"
     },
     dance: {
-      full: "Reviewed dinner + dance floor",
-      short: "dinner + dance",
-      summary: "dinner + dance",
+      full: "Seated + dance floor",
+      short: "seated + dance",
+      summary: "seated + dance",
       cardUnit: "w/ dance",
       unknownCard: "Dance cap. TBD",
-      unknownAria: "Reviewed dinner with dance floor capacity unconfirmed"
+      unknownAria: "Seated capacity with a dance floor unconfirmed"
     },
     listed: {
       full: "Listed maximum",
@@ -14139,7 +14139,7 @@ function keepMapInView(){
         Boolean(areaIds);
 
       var summaryCap = hasExtraSummaryFilters
-        ? ({ viable: "possible fit", dinner: "dinner", dance: "dance", listed: "listed" })[committed.capacityBasis] || "dinner"
+        ? ({ viable: "possible fit", dinner: "seated", dance: "dance", listed: "listed" })[committed.capacityBasis] || "seated"
         : capInfo.summary;
 
       if (committed.minGuests === 0) {
@@ -14370,7 +14370,7 @@ function keepMapInView(){
         var basisLabel = CAPACITY_LABELS[committed.capacityBasis].full;
         frag.appendChild(createAppliedChip(
           basisLabel,
-          "Reset capacity basis to Reviewed dinner",
+          "Reset capacity basis to Seated",
           chipCount,
           function () { committed.capacityBasis = DEFAULTS.capacityBasis; }
         ));
@@ -14714,7 +14714,7 @@ function keepMapInView(){
       var capSpan = document.createElement("span");
       capSpan.className = "neon-cap-text";
       if (match.chosenCapacity > 0) {
-        capSpan.textContent = match.chosenCapacity.toLocaleString("en-US") + " " + (committed.capacityBasis==="viable" ? (venue.raw.fitUnit || "listed") : capInfo.cardUnit);
+        capSpan.textContent = match.chosenCapacity.toLocaleString("en-US") + " " + (committed.capacityBasis==="viable" ? (venue.raw.fitUnit === "dinner" ? "seated" : venue.raw.fitUnit || "listed") : capInfo.cardUnit);
         capSpan.setAttribute(
           "aria-label",
           capInfo.full + ": " + match.chosenCapacity + " guests"
@@ -15068,7 +15068,7 @@ for (let i = 0; i < locParts.length; i++) locParts[i] = locParts[i].replace(/ /g
 
       // Guest hint tailored to capacity basis
       if (draft.capacityBasis === "viable") {
-        els.draftGuestsHint.textContent = "A listing can include standing or outdoor space. Choose Reviewed dinner for checked seating.";
+        els.draftGuestsHint.textContent = "A listing can include standing or outdoor space. Choose Seated for checked seating.";
       } else if (draft.capacityBasis === "listed") {
         els.draftGuestsHint.textContent =
           "Listed maximum may include outdoor or standing space. Use Any size (0) to include all venues.";
@@ -17233,16 +17233,16 @@ for (let i = 0; i < locParts.length; i++) locParts[i] = locParts[i].replace(/ /g
   var CAPACITY_LABELS = {
     viable: {full:"Possible fit",cardUnit:"listed",unknownCard:"Size to confirm",unknownAria:"Capacity unconfirmed"},
     dinner: {
-      full: "Seated dinner",
-      cardUnit: "dinner",
-      unknownCard: "Dinner cap. TBD",
-      unknownAria: "Reviewed dinner capacity unconfirmed"
+      full: "Seated",
+      cardUnit: "seated",
+      unknownCard: "Seating unknown",
+      unknownAria: "Seated capacity unconfirmed"
     },
     dance: {
-      full: "Reviewed dinner + dance floor",
+      full: "Seated + dance floor",
       cardUnit: "w/ dance",
       unknownCard: "Dance cap. TBD",
-      unknownAria: "Reviewed dinner with dance floor capacity unconfirmed"
+      unknownAria: "Seated capacity with a dance floor unconfirmed"
     },
     listed: {
       full: "Listed maximum",
@@ -17514,7 +17514,7 @@ for (let i = 0; i < locParts.length; i++) locParts[i] = locParts[i].replace(/ /g
         : null;
 
     var value = basis === "viable" ? venue.fit : basis === "dinner" ? seats : basis === "dance" ? floor : listed;
-    if(basis === "viable")info=Object.assign({},info,{cardUnit:venue.fitUnit||"listed"});
+    if(basis === "viable")info=Object.assign({},info,{cardUnit:venue.fitUnit==="dinner"?"seated":venue.fitUnit||"listed"});
     if (value) {
       return {
         text: value.toLocaleString("en-US") + " " + info.cardUnit,
@@ -18335,6 +18335,285 @@ for (let i = 0; i < locParts.length; i++) locParts[i] = locParts[i].replace(/ /g
       if (JSON.stringify(blObstacles()) !== state.blBlockKey) renderMarkers(null);
     }
 
+    /* bl-individual: one pill per venue, at or near its real point. Nothing is ever merged. */
+    var BL_HIT_H = 46, BL_PILL_H = 32, BL_GAP = 2, BL_STEP = 5, BL_REACH = 260;
+    var blOffsets = null, blRest = 0, blRestAt = "", blKept = { view: "", at: Object.create(null) }, blWidths = Object.create(null);
+
+    /* Width of the real pill, measured with the page's own styles. */
+    function blPillWidth(e) {
+      var text = String(e.rateInfo.pillText || "");
+      var id = (e.saved ? "s|" : "n|") + (e.rateInfo.hasPrice ? "p|" : "q|") + text;
+      if (blWidths[id]) return blWidths[id];
+      var probe = document.createElement("button");
+      probe.type = "button";
+      probe.className = "nm-marker nm-pill " + (e.rateInfo.hasPrice ? "nm-pill--price" : "nm-pill--seats");
+      probe.style.visibility = "hidden";
+      probe.innerHTML = (e.saved ? '<span class="nm-pill-saved-dot"></span>' : "") + "<span>" + escapeHtml(text) + "</span>";
+      els.markerLayer.appendChild(probe);
+      var width = probe.offsetWidth;
+      els.markerLayer.removeChild(probe);
+      if (width) blWidths[id] = width;
+      return width || Math.ceil(text.length * 9 + 28 + (e.saved ? 14 : 0));
+    }
+
+    function blNear() {
+      if (blOffsets) return blOffsets;
+      blOffsets = [];
+      var n = Math.floor(BL_REACH / BL_STEP);
+      for (var i = -n; i <= n; i++)
+        for (var j = -n; j <= n; j++) {
+          var dx = i * BL_STEP, dy = j * BL_STEP, d = Math.sqrt(dx * dx + dy * dy);
+          if (d <= BL_REACH) blOffsets.push([dx, dy, d]);
+        }
+      blOffsets.sort(function (a, b) { return a[2] - b[2] || a[1] - b[1] || a[0] - b[0]; });
+      return blOffsets;
+    }
+
+    /* A leader is needed once the real point is no longer under the pill. */
+    function blMoved(it, x, y) {
+      return Math.abs(x - it.ax) > it.vw / 2 - 6 || Math.abs(y - it.ay) > BL_PILL_H / 2 - 2;
+    }
+
+    function blSide(ax, ay, bx, by, cx, cy) { return (bx - ax) * (cy - ay) - (by - ay) * (cx - ax); }
+
+    function blCross(a, b) {
+      var d1 = blSide(a.ax, a.ay, a.x, a.y, b.ax, b.ay), d2 = blSide(a.ax, a.ay, a.x, a.y, b.x, b.y);
+      var d3 = blSide(b.ax, b.ay, b.x, b.y, a.ax, a.ay), d4 = blSide(b.ax, b.ay, b.x, b.y, a.x, a.y);
+      return d1 * d2 < 0 && d3 * d4 < 0;
+    }
+
+    /* Does the segment run under the pill box centred on x, y? */
+    function blUnder(seg, x, y, vw) {
+      var l = x - vw / 2, r = x + vw / 2, t = y - BL_PILL_H / 2, b = y + BL_PILL_H / 2;
+      var t0 = 0, t1 = 1, dx = seg.x - seg.ax, dy = seg.y - seg.ay;
+      var p = [-dx, dx, -dy, dy], q = [seg.ax - l, r - seg.ax, seg.ay - t, b - seg.ay];
+      for (var i = 0; i < 4; i++) {
+        if (p[i] === 0) { if (q[i] < 0) return false; continue; }
+        var k = q[i] / p[i];
+        if (p[i] < 0) t0 = Math.max(t0, k); else t1 = Math.min(t1, k);
+        if (t0 > t1) return false;
+      }
+      return true;
+    }
+
+    function blFree(it, x, y, placed, W, H) {
+      if (x - it.w / 2 < 3 || x + it.w / 2 > W - 3 || y - BL_HIT_H / 2 < 3 || y + BL_HIT_H / 2 > H - 3) return false;
+      var blocks = state.blBlocks || [], i;
+      if (x + it.w / 2 > W - 122 && y + BL_HIT_H / 2 > H - 30) return false;
+      for (i = 0; i < blocks.length; i++) {
+        var o = blocks[i];
+        if (x + it.w / 2 > o.l && x - it.w / 2 < o.r && y + BL_HIT_H / 2 > o.t && y - BL_HIT_H / 2 < o.b) return false;
+      }
+      for (i = 0; i < placed.length; i++) {
+        var p = placed[i];
+        if (Math.abs(x - p.x) < (it.w + p.w) / 2 + BL_GAP && Math.abs(y - p.y) < BL_HIT_H + BL_GAP) return false;
+      }
+      return true;
+    }
+
+    /* A line that runs over another venue's dot reads as that venue's line. */
+    function blOnDot(seg, o) {
+      if (Math.abs(o.ax - seg.ax) < 10 && Math.abs(o.ay - seg.ay) < 10) return false;
+      var dx = seg.x - seg.ax, dy = seg.y - seg.ay, len = dx * dx + dy * dy;
+      var k = len ? clamp(((o.ax - seg.ax) * dx + (o.ay - seg.ay) * dy) / len, 0, 1) : 0;
+      var ex = seg.ax + k * dx - o.ax, ey = seg.ay + k * dy - o.ay;
+      return ex * ex + ey * ey < 49;
+    }
+
+    /* Distance from the real point, plus the price of hiding a point or tangling a leader. */
+    function blCost(it, x, y, placed, all) {
+      var dx = x - it.ax, dy = y - it.ay, cost = Math.sqrt(dx * dx + dy * dy), i;
+      var moved = blMoved(it, x, y), mine = { ax: it.ax, ay: it.ay, x: x, y: y };
+      if (moved) cost += 12;
+      for (i = 0; i < all.length; i++) {
+        var o = all[i];
+        if (o !== it && Math.abs(o.ax - x) < it.vw / 2 + 5 && Math.abs(o.ay - y) < BL_PILL_H / 2 + 5) cost += 90;
+        if (o !== it && moved && blOnDot(mine, o)) cost += 60;
+      }
+      for (i = 0; i < placed.length; i++) {
+        var p = placed[i], theirs = blMoved(p, p.x, p.y);
+        if (moved && theirs && blCross(mine, p)) cost += 110;
+        if (moved && blUnder(mine, p.x, p.y, p.vw)) cost += 70;
+        if (theirs && blUnder(p, x, y, it.vw)) cost += 70;
+        if (theirs && blOnDot(p, it)) cost += 60;
+      }
+      return cost;
+    }
+
+    function blBest(it, placed, all, W, H) {
+      var best = null, bestCost = Infinity, near = blNear(), i, x, y, c;
+      var ox = Math.round(it.ax), oy = Math.round(it.ay);
+      for (i = 0; i < near.length && near[i][2] < bestCost; i++) {
+        x = ox + near[i][0]; y = oy + near[i][1];
+        if (!blFree(it, x, y, placed, W, H)) continue;
+        c = blCost(it, x, y, placed, all);
+        if (c < bestCost) { bestCost = c; best = [x, y]; }
+      }
+      if (best) return { x: best[0], y: best[1], cost: bestCost };
+      /* Nothing free close by: look over the whole map. */
+      var loX = Math.ceil(it.w / 2 + 3), hiX = Math.floor(W - it.w / 2 - 3), loY = BL_HIT_H / 2 + 3, hiY = Math.floor(H - BL_HIT_H / 2 - 3);
+      for (y = loY; y <= hiY; y += 2)
+        for (x = loX; x <= hiX; x += 2) {
+          if (!blFree(it, x, y, placed, W, H)) continue;
+          c = blCost(it, x, y, placed, all);
+          if (c < bestCost) { bestCost = c; best = [x, y]; }
+        }
+      return best ? { x: best[0], y: best[1], cost: bestCost } : null;
+    }
+
+    function blOthers(list, a, b) { return list.filter(function (o) { return o !== a && o !== b; }); }
+
+    function blSolveOrder(order, W, H) {
+      var placed = [], i, r, k;
+      for (i = 0; i < order.length; i++) {
+        var spot = blBest(order[i], placed, order, W, H);
+        if (!spot) return null;
+        order[i].x = spot.x; order[i].y = spot.y;
+        placed.push(order[i]);
+      }
+      /* Settle: move each pill to its best spot given all the others, then trade places where that helps. */
+      for (r = 0; r < 3; r++) {
+        var changed = false;
+        for (i = 0; i < order.length; i++) {
+          var it = order[i], rest = blOthers(order, it), now = blCost(it, it.x, it.y, rest, order);
+          var next = blBest(it, rest, order, W, H);
+          if (next && next.cost < now - 0.5) { it.x = next.x; it.y = next.y; changed = true; }
+        }
+        for (i = 0; i < order.length; i++)
+          for (k = i + 1; k < order.length; k++) {
+            var a = order[i], b = order[k], others = blOthers(order, a, b);
+            if (Math.abs(a.x - b.x) > 200 || Math.abs(a.y - b.y) > 200) continue;
+            var ax = a.x, ay = a.y, bx = b.x, by = b.y;
+            var before = blCost(a, ax, ay, others.concat([b]), order) + blCost(b, bx, by, others.concat([a]), order);
+            if (!blFree(a, bx, by, others, W, H)) continue;
+            a.x = bx; a.y = by;
+            if (!blFree(b, ax, ay, others.concat([a]), W, H)) { a.x = ax; a.y = ay; continue; }
+            b.x = ax; b.y = ay;
+            var after = blCost(a, a.x, a.y, others.concat([b]), order) + blCost(b, b.x, b.y, others.concat([a]), order);
+            if (after < before - 0.5) changed = true; else { a.x = ax; a.y = ay; b.x = bx; b.y = by; }
+          }
+        if (!changed) break;
+      }
+      var total = 0;
+      for (i = 0; i < order.length; i++) total += blCost(order[i], order[i].x, order[i].y, blOthers(order, order[i]), order);
+      return total;
+    }
+
+    function blSolve(items, W, H) {
+      var i, j;
+      for (i = 0; i < items.length; i++) {
+        var a = items[i];
+        a.crowd = 0;
+        for (j = 0; j < items.length; j++) {
+          var d = Math.abs(a.ax - items[j].ax) + Math.abs(a.ay - items[j].ay);
+          if (j !== i && d < 140) a.crowd += 140 - d;
+        }
+      }
+      function by(f) { return items.slice().sort(function (p, q) { return f(p) - f(q) || (p.key < q.key ? -1 : 1); }); }
+      var orders = [by(function (p) { return -p.crowd; }), by(function (p) { return p.crowd; }),
+        by(function (p) { return p.ay; }), by(function (p) { return -p.ax; }), by(function (p) { return -p.w; })];
+      /* While the camera is flying, one quick pass is enough; the resting frame tries them all. */
+      var tries = state.animId || items.length > 40 ? 1 : orders.length;
+      var best = null, bestSpots = null;
+      for (i = 0; i < orders.length && (i < tries || !bestSpots); i++) {
+        var total = blSolveOrder(orders[i], W, H);
+        if (total === null || (best !== null && total >= best)) continue;
+        best = total;
+        bestSpots = orders[i].map(function (p) { return [p, p.x, p.y]; });
+      }
+      if (bestSpots) bestSpots.forEach(function (s) { s[0].x = s[1]; s[0].y = s[2]; });
+      return !!bestSpots;
+    }
+
+    function blTotal(items) {
+      var total = 0;
+      for (var i = 0; i < items.length; i++) total += blCost(items[i], items[i].x, items[i].y, blOthers(items, items[i]), items);
+      return total;
+    }
+
+    /* After a move has ended, fix only the tangles: a crossed pair trades places, a very long line moves closer.
+       Every other pill stays put. */
+    function blTidy(items, W, H) {
+      var i, j;
+      var far = function (a) { return Math.sqrt((a.x - a.ax) * (a.x - a.ax) + (a.y - a.ay) * (a.y - a.ay)) > 150; };
+      var crossed = function (a, b) { return blMoved(a, a.x, a.y) && blMoved(b, b.x, b.y) && blCross(a, b); };
+      for (i = 0; i < items.length; i++)
+        for (j = i + 1; j < items.length; j++) {
+          var a = items[i], b = items[j];
+          if (!crossed(a, b)) continue;
+          var rest = blOthers(items, a, b), ax = a.x, ay = a.y, bx = b.x, by = b.y;
+          if (!blFree(a, bx, by, rest, W, H)) continue;
+          a.x = bx; a.y = by;
+          if (!blFree(b, ax, ay, rest.concat([a]), W, H)) { a.x = ax; a.y = ay; continue; }
+          b.x = ax; b.y = ay;
+          if (crossed(a, b)) { a.x = ax; a.y = ay; b.x = bx; b.y = by; }
+        }
+      items.forEach(function (it) {
+        if (!far(it) && !items.some(function (o) { return o !== it && crossed(it, o); })) return;
+        var others = blOthers(items, it), now = blCost(it, it.x, it.y, others, items);
+        var next = blBest(it, others, items, W, H);
+        if (next && next.cost < now - 20) { it.x = next.x; it.y = next.y; }
+      });
+    }
+
+    /* A pan keeps every pill where it was beside its point. Zoom, size or control changes lay out afresh. */
+    function blLayout(items, W, H) {
+      if (W < 10 || H < 10) { items.forEach(function (it) { it.x = it.ax; it.y = it.ay; }); return; }
+      var view = [state.zoom.toFixed(4), W, H, state.blBlockKey].join("|");
+      var kept = view === blKept.view && !(blKept.quick && !state.animId) ? blKept.at : null, placed = [], fresh = [], i, ok = !!kept;
+      if (kept) {
+        items.forEach(function (it) {
+          var off = kept[it.key];
+          if (off) {
+            var x = Math.round(it.ax) + off[0], y = Math.round(it.ay) + off[1];
+            if (blFree(it, x, y, placed, W, H)) { it.x = x; it.y = y; placed.push(it); return; }
+          }
+          fresh.push(it);
+        });
+        for (i = 0; i < fresh.length && ok; i++) {
+          var spot = blBest(fresh[i], placed, items, W, H);
+          if (!spot) ok = false;
+          else { fresh[i].x = spot.x; fresh[i].y = spot.y; placed.push(fresh[i]); }
+        }
+      }
+      var quick = !ok && !!state.animId;
+      var moving = !!(state.animId || state.isDragging), at = state.lon.toFixed(5) + "," + state.lat.toFixed(5);
+      if (!ok && !blSolve(items, W, H)) items.forEach(function (it) { it.x = it.ax; it.y = it.ay; });
+      else if (ok && !moving && at !== blRestAt) blTidy(items, W, H);
+      if (!moving) blRestAt = at;
+      blKept = { view: view, quick: quick, at: Object.create(null) };
+      if (state.animId) {
+        /* one more pass once the camera has come to rest */
+        global.clearTimeout(blRest);
+        blRest = global.setTimeout(function () { if (!state.animId) renderMapFrame(); }, 90);
+      }
+      items.forEach(function (it) { blKept.at[it.key] = [it.x - Math.round(it.ax), it.y - Math.round(it.ay)]; });
+    }
+
+    /* Thin line and dot from each moved pill back to the venue's real point. */
+    function blLeaders(markers) {
+      var ns = "http://www.w3.org/2000/svg", svg = document.createElementNS(ns, "svg");
+      svg.setAttribute("class", "bl-leaders");
+      svg.setAttribute("aria-hidden", "true");
+      svg.setAttribute("focusable", "false");
+      svg.setAttribute("width", String(state.width));
+      svg.setAttribute("height", String(state.height));
+      var add = function (tag, attrs) {
+        var el = document.createElementNS(ns, tag);
+        for (var k in attrs) el.setAttribute(k, String(attrs[k]));
+        svg.appendChild(el);
+      };
+      var moved = markers.filter(function (m) { return m.moved; });
+      moved.forEach(function (m) {
+        add("line", { "class": "bl-leader-case", x1: m.ax, y1: m.ay, x2: Math.round(m.x), y2: Math.round(m.y) });
+      });
+      moved.forEach(function (m) {
+        add("line", { "class": "bl-leader", x1: m.ax, y1: m.ay, x2: Math.round(m.x), y2: Math.round(m.y), "data-bl-for": m.entry.key });
+      });
+      moved.forEach(function (m) { add("circle", { "class": "bl-anchor", cx: m.ax, cy: m.ay, r: 3.5, "data-bl-for": m.entry.key }); });
+      return svg;
+    }
+
     function computeMarkers() {
       state.blBlocks = blObstacles();
       state.blBlockKey = JSON.stringify(state.blBlocks);
@@ -18378,136 +18657,38 @@ for (let i = 0; i < locParts.length; i++) locParts[i] = locParts[i].replace(/ /g
         return ka < kb ? -1 : ka > kb ? 1 : 0;
       });
 
-      var pinnedGroup = null;
-      var colocatedMap = Object.create(null);
-      var groups = [];
+      /* bl-individual: one marker per venue, in a fixed reading order that picking a pin does not change */
+      projected.sort(function (a, b) {
+        if (a.entry.saved !== b.entry.saved) return a.entry.saved ? -1 : 1;
+        if (a.entry.rateInfo.hasPrice !== b.entry.rateInfo.hasPrice) return a.entry.rateInfo.hasPrice ? -1 : 1;
+        if (a.entry.rateInfo.sortCents !== b.entry.rateInfo.sortCents) return a.entry.rateInfo.sortCents - b.entry.rateInfo.sortCents;
+        return a.entry.key < b.entry.key ? -1 : a.entry.key > b.entry.key ? 1 : 0;
+      });
 
-      /* Stage 1A: Exact / near-identical coordinate grouping (O(N)) */
-      for (var p = 0; p < projected.length; p++) {
-        var item = projected[p];
-        var e = item.entry;
-        if (pinSelectedKey && e.key === pinSelectedKey) {
-          pinnedGroup = makeSingleGroup(item, state.zoom);
-          pinnedGroup.pinned = true;
-          continue;
-        }
-
-        var geoKey = e.venue.lat.toFixed(4) + "," + e.venue.lon.toFixed(4);
-        var existing = colocatedMap[geoKey];
-        if (existing) {
-          mergeGroupInto(existing, makeSingleGroup(item, state.zoom), state.zoom);
-        } else {
-          var fresh = makeSingleGroup(item, state.zoom);
-          colocatedMap[geoKey] = fresh;
-          groups.push(fresh);
-        }
-      }
-
-      /* Stage 1B: Fast spatial-grid pre-clustering for very large result sets (e.g., 8,717 venues) */
-      if (groups.length > 220) {
-        var cellW = groups.length > 1000 ? 52 : 38;
-        var cellH = groups.length > 1000 ? 36 : 28;
-        var cellMap = Object.create(null);
-        var binned = [];
-        for (var b = 0; b < groups.length; b++) {
-          var g0 = groups[b];
-          var cellKey = Math.floor(g0.x / cellW) + ":" + Math.floor(g0.y / cellH);
-          if (cellMap[cellKey]) {
-            mergeGroupInto(cellMap[cellKey], g0, state.zoom);
-          } else {
-            cellMap[cellKey] = g0;
-            binned.push(g0);
-          }
-        }
-        groups = binned;
-      }
-
-      /* Stage 2: Exact AABB closest-pair iterative collision resolution until ZERO overlaps remain */
-      var gapX = width > 0 && width < 440 ? 5 : 7;
-      var gapY = width > 0 && width < 440 ? 5 : 7;
-
-      var safetyCounter = groups.length + 2;
-      while (groups.length > 1 && safetyCounter-- > 0) {
-        var bestI = -1;
-        var bestJ = -1;
-        var bestScore = Infinity;
-
-        for (var gi = 0; gi < groups.length - 1; gi++) {
-          var ga = groups[gi];
-          for (var gj = gi + 1; gj < groups.length; gj++) {
-            var gb = groups[gj];
-            var dx = Math.abs(ga.x - gb.x);
-            var dy = Math.abs(ga.y - gb.y);
-            var reqX = (ga.w + gb.w) * 0.5 + gapX;
-            var reqY = (ga.h + gb.h) * 0.5 + gapY;
-
-            if (dx < reqX && dy < reqY) {
-              var nxDist = dx / Math.max(1, reqX);
-              var nyDist = dy / Math.max(1, reqY);
-              var score = nxDist * nxDist + nyDist * nyDist;
-              if (score < bestScore) {
-                bestScore = score;
-                bestI = gi;
-                bestJ = gj;
-              }
-            }
-          }
-        }
-
-        if (bestI === -1) break;
-        mergeGroupInto(groups[bestI], groups[bestJ], state.zoom);
-        groups.splice(bestJ, 1);
-      }
-
-      if (pinnedGroup) {
-        blClearPinned(pinnedGroup, groups);
-        groups.push(pinnedGroup);
-      }
+      var items = projected.map(function (p) {
+        var vw = blPillWidth(p.entry);
+        return { key: p.entry.key, entry: p.entry, ax: p.x, ay: p.y, x: p.x, y: p.y, vw: vw, w: Math.max(46, vw + 6) };
+      });
+      blLayout(items, width, height);
 
       /* Emit deterministic marker descriptors */
-      var markers = [];
       var clusterByVenueKey = Object.create(null);
-
-      for (var m = 0; m < groups.length; m++) {
-        var group = groups[m];
-        if (group.entries.length === 1) {
-          var single = group.entries[0];
-          var singleKey = "v:" + single.key;
-          clusterByVenueKey[single.key] = singleKey;
-          markers.push({
-            id: singleKey,
-            type: single.rateInfo.hasPrice ? "pill" : "pill",
-            x: group.x,
-            y: group.y,
-            w: group.w,
-            h: group.h,
-            entry: single,
-            entries: group.entries
-          });
-        } else {
-          var isStack = group.type === "stack";
-          var sortedKeys = group.entries
-            .map(function (en) {
-              return en.key;
-            })
-            .sort();
-          var groupId = (isStack ? "s:" : "c:") + sortedKeys[0] + ":" + sortedKeys.length;
-          for (var k = 0; k < group.entries.length; k++) {
-            clusterByVenueKey[group.entries[k].key] = groupId;
-          }
-          markers.push({
-            id: groupId,
-            type: isStack ? "stack" : "cluster",
-            x: group.x,
-            y: group.y,
-            w: group.w,
-            h: group.h,
-            entries: group.entries,
-            minEntry: group.minEntry,
-            hasSaved: group.hasSaved
-          });
-        }
-      }
+      var markers = items.map(function (it) {
+        clusterByVenueKey[it.key] = "v:" + it.key;
+        return {
+          id: "v:" + it.key,
+          type: "pill",
+          x: it.x,
+          y: it.y,
+          w: it.w,
+          h: BL_HIT_H,
+          ax: Math.round(it.ax),
+          ay: Math.round(it.ay),
+          moved: blMoved(it, it.x, it.y),
+          entry: it.entry,
+          entries: [it.entry]
+        };
+      });
 
       state.markersCache = markers;
       state.clusterByVenueKey = clusterByVenueKey;
@@ -18564,6 +18745,7 @@ for (let i = 0; i < locParts.length; i++) locParts[i] = locParts[i].replace(/ /g
       }
 
       var frag = document.createDocumentFragment();
+      frag.appendChild(blLeaders(markers));
       var hoveredMarkerId = state.hoveredKey
         ? state.clusterByVenueKey[state.hoveredKey] || null
         : null;
@@ -19341,7 +19523,7 @@ for (let i = 0; i < locParts.length; i++) locParts[i] = locParts[i].replace(/ /g
         } else if (stageW < 560) {
           els.guideText.textContent = "Drag or pinch, then Search this area";
         } else {
-          els.guideText.textContent = "Drag or zoom, then use Search this area · Tap a cluster to zoom in";
+          els.guideText.textContent = "Drag or zoom, then use Search this area · Tap a pin to see that venue";
         }
         els.guidePill.classList.remove("nm-hidden");
       } else {
@@ -19789,7 +19971,8 @@ for (let i = 0; i < locParts.length; i++) locParts[i] = locParts[i].replace(/ /g
     }
 
     function onStagePointerDown(ev) {
-      if (ev.target.closest("button")) return;
+      var pin = ev.pointerType !== "mouse" && ev.target.closest(".nm-marker");
+      if (ev.target.closest("button") && !pin) return;
       if (ev.pointerType === "mouse" && ev.button !== 0) return;
 
       stopAnimation();
@@ -19797,7 +19980,7 @@ for (let i = 0; i < locParts.length; i++) locParts[i] = locParts[i].replace(/ /g
       activePointers[ev.pointerId] = { x: pt[0], y: pt[1] };
       pointerCount = Object.keys(activePointers).length;
 
-      if (els.stage.setPointerCapture) {
+      if (els.stage.setPointerCapture && !pin) {
         try {
           els.stage.setPointerCapture(ev.pointerId);
         } catch (err) {
@@ -19812,11 +19995,13 @@ for (let i = 0; i < locParts.length; i++) locParts[i] = locParts[i].replace(/ /g
           startLon: state.lon,
           startLat: state.lat,
           worldSize: TILE_SIZE * Math.pow(2, state.zoom),
-          moved: false
+          moved: false,
+          pin: !!pin
         };
         pinchOrigin = null;
       } else if (pointerCount === 2) {
         dragOrigin = null;
+        blCapture();
         var ps = getPinchState();
         if (ps && ps.dist > 6) {
           var anchor = unprojectPoint(ps.midX, ps.midY);
@@ -19828,6 +20013,12 @@ for (let i = 0; i < locParts.length; i++) locParts[i] = locParts[i].replace(/ /g
           };
         }
       }
+    }
+
+    function blCapture() {
+      Object.keys(activePointers).forEach(function (id) {
+        try { els.stage.setPointerCapture(Number(id)); } catch (err) { /* pointer already gone */ }
+      });
     }
 
     function onStagePointerMove(ev) {
@@ -19857,8 +20048,10 @@ for (let i = 0; i < locParts.length; i++) locParts[i] = locParts[i].replace(/ /g
       if (dragOrigin) {
         var dx = pt[0] - dragOrigin.x;
         var dy = pt[1] - dragOrigin.y;
-        if (!dragOrigin.moved && (Math.abs(dx) > 4 || Math.abs(dy) > 4)) {
+        var slop = dragOrigin.pin ? 10 : 4;
+        if (!dragOrigin.moved && (Math.abs(dx) > slop || Math.abs(dy) > slop)) {
           dragOrigin.moved = true;
+          blCapture();
           state.isDragging = true;
           els.stage.classList.add("is-dragging");
           suppressNextClick = true;
@@ -21170,14 +21363,14 @@ for (let i = 0; i < locParts.length; i++) locParts[i] = locParts[i].replace(/ /g
     if (seats > 0) {
       return {
         value: formatInt(seats),
-        label: 'seated for dinner',
+        label: 'seated',
         reviewed: true
       };
     }
     if (floor > 0) {
       return {
         value: formatInt(floor),
-        label: 'Reviewed dinner + dance floor',
+        label: 'Seated + dance floor',
         reviewed: true
       };
     }
@@ -21554,7 +21747,7 @@ for (let i = 0; i < locParts.length; i++) locParts[i] = locParts[i].replace(/ /g
       capCard.appendChild(el(doc, 'p', 'bv-fact-note', capacityNote));
     } else if (!primaryCap.reviewed && listed > 0) {
       capCard.appendChild(
-        el(doc, 'p', 'bv-fact-note', 'Listed maximum is a venue ceiling, not a confirmed seated dinner count.')
+        el(doc, 'p', 'bv-fact-note', 'The listed maximum may include standing guests. Check the seated capacity.')
       );
     }
     factsGrid.appendChild(capCard);
@@ -22076,14 +22269,14 @@ for (let i = 0; i < locParts.length; i++) locParts[i] = locParts[i].replace(/ /g
       var contextStrip = el('div', 'nrr-context-strip');
       var capLine = el('p', 'nrr-context-line');
       if (guests > 0) {
-        capLine.appendChild(el('span', 'nrr-context-label', 'Dinner request: ' + formatInt(guests) + ' guests. '));
+        capLine.appendChild(el('span', 'nrr-context-label', 'Seating requested for ' + formatInt(guests) + ' guests. '));
         capLine.appendChild(document.createTextNode(
-          'Room caps below are venue-listed capacities, not reviewed seated-dinner counts.'
+          'The venue’s room limits may include standing guests. Only labelled seating counts are verified.'
         ));
       } else {
         capLine.appendChild(el('span', 'nrr-context-label', 'Listed capacity note: '));
         capLine.appendChild(document.createTextNode(
-          'Room caps below are venue-listed capacities, not reviewed seated-dinner counts.'
+          'The venue’s room limits may include standing guests. Only labelled seating counts are verified.'
         ));
       }
       contextStrip.appendChild(capLine);
@@ -22378,7 +22571,7 @@ for (let i = 0; i < locParts.length; i++) locParts[i] = locParts[i].replace(/ /g
 
       if (guests > 0 && item.roomCap !== null && item.roomCap < guests) {
         meta.appendChild(
-          el('span', 'nrr-cap-flag', 'Below ' + formatInt(guests) + ' requested dinner')
+          el('span', 'nrr-cap-flag', 'Below ' + formatInt(guests) + ' requested seats')
         );
       }
 
@@ -23142,7 +23335,7 @@ for(const [pid,name,city,county,listed,screen,rates,lat,lon] of catalogue) {
  const fitUnit=outdoorOnly?'outdoor seats':publicSite?'dinner':(fit===seats&&seats)?'dinner':(basis==='venue_limit'?'seated':fit===listed?'listed':'reported');
  const conflicting=listed&&seats>listed, terms=[];
  if (closed)terms.push('Current operation needs confirmation.');
- if (conflicting)terms.push('Dinner and listed limits differ.');
+ if (conflicting)terms.push('Seated and listed capacities differ.');
  if (lostSource)terms.push('Source file needs verification.');
  if (basis==='venue_limit')terms.push('The venue reports fewer than 200 seated.');
  else if (basis==='historical_only')terms.push('Only an older listing shows 200 or more.');
@@ -23160,7 +23353,14 @@ for(const [pid,name,city,county,listed,screen,rates,lat,lon] of catalogue) {
  const v={pid,key:pid,id:pid,name,city,county,listed:listed||0,seats,floor,fit,fitUnit,warning,rates,lat,lon,approx:!!approx,outdoorOnly};
  allIndex.set(pid,v);venues.push(v);
 }
-for(const v of venues)Object.assign(v,publicExtra[v.id]);
+for(const v of venues) {
+ const facts=publicExtra[v.id];
+ Object.assign(v,facts);
+ // The reviewed record remains verbatim. Only its public captions change.
+ if(v.sourceLabel) v.sourceLabel=v.sourceLabel.replace(/^Seated dinner capacity/,'Seated capacity');
+ if(v.capacityNote) v.capacityNote=v.capacityNote.replace('The number for dancing alone does not establish dinner with dancing.','A dance-only capacity does not confirm seating with a dance floor.');
+ if(v.warning) v.warning=v.warning.replace(' for dinner with dancing',' seated with dancing');
+}
 let size=200,returnItem,returnTop=0,nextVisit=0,pushed=false,controller=null,atlas=null,lastMatches=[],applied=null,focusBefore=null;
 const root=$('neonBrowse'),mapContainer=$('bayMap');
 const here='Bay Leaf · Venues that seat 200+';
@@ -23192,8 +23392,8 @@ function drawSelection(matches,filters,ids){
  if(changed.size&&!chat)saveList(saveKey,favorites);
  const newMatches=matches.map(m=>({id:m.venue.id,rate:m.bestRate||null,guests:filters.minGuests,day:filters.day,basis:filters.capacityBasis,saved:ids.has(m.venue.id)}));
  const savedChangeOnly=changed.size&&lastMatches.length===newMatches.length&&newMatches.every((m,i)=>m.id===lastMatches[i].id&&m.rate===lastMatches[i].rate&&m.basis===lastMatches[i].basis&&m.guests===lastMatches[i].guests);
- lastMatches=newMatches;applied=filters;root.dataset.scope=(filters.minGuests?numberText(filters.minGuests)+'+ ':'')+(filters.capacityBasis==='dance'?'dinner + dancing':'dinner');queueMicrotask(()=>{shortCount();fillSliders()});requestAnimationFrame(resizeShell);
- const label=({viable:'Possible fit',listed:'Listed capacity',dance:'Dinner + dancing',dinner:'Seated dinner'})[filters.capacityBasis];
+ lastMatches=newMatches;applied=filters;root.dataset.scope=(filters.minGuests?numberText(filters.minGuests)+'+ ':'')+(filters.capacityBasis==='dance'?'seated + dancing':'seated');queueMicrotask(()=>{shortCount();fillSliders()});requestAnimationFrame(resizeShell);
+ const label=({viable:'Possible fit',listed:'Listed capacity',dance:'Seated + dancing',dinner:'Seated'})[filters.capacityBasis];
  const parts=[filters.minGuests?numberText(filters.minGuests)+' guests':'Any size',label];
  $('bayFilterSummary').textContent=parts.join(' · ');
  $('bayEditFilters').setAttribute('aria-label','Filters, '+parts.join(', '));
@@ -23296,7 +23496,7 @@ function vpVenue(v){
  for(const row of rows){
   if(row.dataset.bvChecked){
    row.querySelector('.nrr-room-head').append(el('span','Verified room','vp-verified'));
-   [...row.querySelectorAll('.nrr-meta-item')].find(n=>n.textContent.startsWith('Seated dinner '))?.classList.add('vp-seats');
+   [...row.querySelectorAll('.nrr-meta-item')].find(n=>n.textContent.endsWith(' seated'))?.classList.add('vp-seats');
   }else row.querySelector('.nrr-matched-pill')?.remove();
   if(row.querySelector('.nrr-oss')){
    row.classList.add('vp-has-oss');
@@ -23321,7 +23521,7 @@ function polishVenue(v,matched){
   if(row.querySelector('.nrr-price')?.textContent==='Price to confirm'){const d=row.querySelector('.nrr-meta-day');if(d?.textContent==='Day not specified')d.remove()}
   for(const n of row.querySelectorAll('.nrr-cap-flag'))if(n.textContent.startsWith('Below '))n.remove();
   for(const n of row.querySelectorAll('.nrr-meta-item:not(.nrr-meta-day)'))if(n.textContent.startsWith('Room limit'))n.remove();
-  if(mine)row.querySelector('.nrr-meta').append(el('span','Seated dinner '+numberText(v.seats),'nrr-meta-item'));
+  if(mine)row.querySelector('.nrr-meta').append(el('span',numberText(v.seats)+' seated','nrr-meta-item'));
  }
  if(list){
   for(const row of rows.filter(r=>!r.dataset.bvChecked))list.append(row);
@@ -24124,6 +24324,7 @@ addEventListener('keydown',e=>{
 #neonBrowse #bayMap .nm-list-pane>.nm-popup::before{content:'Selected pin on the map';display:block;padding:8px 12px;background:#F7EFE0;color:#5E4012;font-weight:700;font-size:17px}
 #neonBrowse #bayMap .nm-list-pane>.nm-popup .nm-popup-photo-wrap{height:120px;overflow:hidden}
 #neonBrowse #bayMap .nm-list-pane>.nm-popup .nm-popup-body{overflow:visible;max-height:none}
+#neonBrowse[data-view="map"] #bayMap .nm-list-pane>.nm-popup .nm-popup-body .nm-warning-box{margin-left:0}
 #neonBrowse #bayMap .nm-list-pane>.nm-popup .nm-popup-body :is(p,.nm-cond,.nm-room-meta,.nm-scope-hint,.nm-location-line,.nm-warning-box,.nm-cap-text,.nf-note,li,span){font-size:17px;line-height:1.35;font-style:normal}
 #neonBrowse #bayMap .nm-list-pane>.nm-popup .nm-popup-close{width:44px;height:44px}
 #neonBrowse[data-view="map"] #bayMap .nm-list-pane>.nm-popup .nm-heart-btn{position:static!important;width:44px;height:44px;min-width:44px;min-height:44px;flex:none}
@@ -24344,23 +24545,7 @@ if(body&&footer){
 #neonBrowse[data-view="map"] #bayMap.bl-group-on .nm-list-pane{-webkit-mask-image:none;mask-image:none}
 #neonBrowse #bayMap.bl-group-on .nm-marker.bl-member{box-shadow:0 0 0 3px #fff,0 0 0 6px #A86B12!important;z-index:6}
 </style>
-<style id="bl-tray-polish">
-#bayMap .bl-g-cond{white-space:nowrap}
-#bayMap .bl-g-actions button{min-height:45px}
-#bayMap .bl-g-split[hidden]{display:none}
-#bayMap .bl-g-split{font-weight:700}
-#bayMap .bl-g-more{font-weight:700;white-space:nowrap}
-#bayMap .bl-group.bl-tray{display:flex;flex-direction:column;overflow:hidden}
-#bayMap .bl-tray .bl-g-head{flex:none;position:static;padding:4px 6px 4px 10px}
-#bayMap .bl-tray .bl-g-head h3,#bayMap .bl-tray .bl-g-head p{line-height:1.25}
-#bayMap .bl-tray .bl-g-list{flex:1 1 auto;min-height:0;overflow-y:auto}
-#bayMap .bl-tray .bl-g-row{padding:4px 8px 6px;line-height:1.25}
-#bayMap .bl-tray .bl-g-row:first-child{border-top:0}
-#bayMap .bl-tray .bl-g-row p{margin:0;line-height:1.25}
-#bayMap .bl-tray .bl-g-actions{flex-wrap:nowrap;gap:6px;margin-top:4px}
-#bayMap .bl-tray .bl-g-actions button{flex:1 1 auto;min-height:45px;padding:0 4px;white-space:nowrap;line-height:1.2}
-#bayMap .bl-tray .bl-g-row .bl-fee{margin-right:0;padding:0 6px}
-</style>
+
 <style id="bl-pair-polish">
 #bayMap .bl-tray .bl-g-row{display:grid;grid-template-columns:minmax(0,1fr) 72px;grid-template-rows:repeat(3,max-content) 1fr;column-gap:4px;align-content:start;padding:4px 2px 4px 6px}
 #bayMap .bl-tray .bl-g-row>p{grid-column:1;min-width:0}
@@ -24371,234 +24556,7 @@ if(body&&footer){
 /* Tablets: the map may give up height for the list, as it already does on phones. */
 @media(min-width:600px) and (max-width:959px){#neonBrowse #bayMap[style*="--bl-map-h"] .nm-map-stage{height:var(--bl-map-h)!important;min-height:0}}
 </style>
-<script id="bl-groups-js">
-(()=>{
-const box=document.getElementById('bayMap'); if(!box)return;
-const page=document.getElementById('neonBrowse');
-let last=null,group=null,sec=null,back=null,sig='';
-const q=s=>box.querySelector(s);
-const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e};
-const button=(cls,text,attr,value)=>{const b=el('button',cls,text);b.type='button';if(attr)b.setAttribute(attr,value);return b};
-const listed=()=>!!group&&!last.selected;
-const seen=e=>!!e&&e.getClientRects().length>0;
-function entries(){return group.keys.map(k=>last.entry(k)).filter(Boolean)}
-/* What the list was made from. A filter, day, guest or sort change makes it stale. */
-function source(keys){
-  return JSON.stringify([last.order,page.dataset.scope,last.area,keys.map(k=>{const e=last.entry(k),i=e&&e.item;return i&&[i.rate,i.day,i.basis,i.guests]})]);
-}
-function basis(r){
-  if(!r.hasPrice)return['none','Price not confirmed'];
-  if(/\/\s*hr/.test(r.mainText))return['hour','Hourly rate'];
-  if(/min/i.test(r.mainText+' '+(r.scopeText||'')))return['min','Minimum spend'];
-  return /\u2013/.test(r.mainText)?['range','Room fee range']:['fixed','Fixed room fee'];
-}
-function row(e){
-  const d=last.describe(e),r=e.rateInfo,li=el('li','bl-g-row');li.dataset.key=e.key;
-  li.append(el('p','bl-g-name',d.name));
-  const city=String(e.venue.city||'').trim();
-  li.append(el('p','bl-g-seats',[d.cap,city].filter(Boolean).join(' \u00b7 ')));
-  const price=el('p','bl-g-price');
-  if(r.hasPrice){price.append(el('strong','',r.mainText),r.scopeText?' '+r.scopeText:'')}else price.append(el('strong','',r.mainText));
-  li.append(price);
-  const[k,t]=basis(r),fee=el('span','bl-fee',t);fee.dataset.fee=k;
-  const info=el('p','bl-g-basis');info.append(fee);
-  /* "Price not confirmed" is too wide to share its line on a 320px phone: there the flag follows the price. */
-  if(d.cond||d.warning){const flagged=el('span','bl-g-cond','Conditions apply');if(k==='none'&&!r.scopeText)price.append(' \u00b7 ',flagged);else info.append(' ',flagged)}
-  li.append(info);
-  const act=el('div','bl-g-actions');
-  const pick=button('bl-g-pick','Pin and notes','data-nm-locate',e.key);pick.setAttribute('aria-label','Pin and notes for '+d.name);
-  const open=button('bl-g-open','View venue','data-nm-open',e.key);open.setAttribute('aria-label','View venue: '+d.name);
-  act.append(pick,open);li.append(act);
-  return li;
-}
-const FEE={fixed:'Fixed event fee',range:'Event fee range'};
-function flowRow(e){
-  const d=last.describe(e),r=e.rateInfo,li=el('li','bl-g-row');li.dataset.key=e.key;
-  const where=el('p','bl-g-where'),city=String(e.venue.city||'').trim();
-  where.append(el('span','bl-g-name',d.name));
-  if(city)where.append(' ',el('span','bl-g-city','\u00b7\u00a0'+city));
-  const[k,t]=basis(r),sum=el('p','bl-g-sum'),price=el('span','bl-g-price');
-  price.append(el('strong','',r.mainText));
-  /* "room charge" is said once, in the heading, when the line below already names the event fee. */
-  if(r.hasPrice&&r.scopeText&&!(FEE[k]&&r.scopeText==='room charge'))price.append(' '+r.scopeText);
-  if(d.cap)sum.append(el('span','bl-g-seats',d.cap),' \u00b7 ');
-  sum.append(price);
-  const info=el('p','bl-g-basis');
-  if(!(k==='none'&&r.mainText===t)){const fee=el('span','bl-fee',FEE[k]||t);fee.dataset.fee=k;info.append(fee)}
-  if(d.cond||d.warning)info.append(' ',el('span','bl-g-cond','Conditions apply'));
-  const act=el('div','bl-g-actions');
-  const pick=button('bl-g-pick','Pin and notes','data-nm-locate',e.key);pick.setAttribute('aria-label','Pin and notes for '+d.name);
-  const open=button('bl-g-open','View venue','data-nm-open',e.key);open.setAttribute('aria-label','View venue: '+d.name);
-  act.append(pick,open);li.append(where,sum);if(info.childNodes.length)li.append(info);li.append(act);
-  return li;
-}
-function build(){
-  const list=entries(),n=list.length;
-  const next=last.mobile+JSON.stringify(list.map(e=>{const d=last.describe(e);return[e.key,d.name,d.cap,e.rateInfo.mainText,e.rateInfo.scopeText,d.cond,d.warning]}));
-  if(next===sig)return;
-  sig=next;
-  const head=el('div','bl-g-head'),title=el('div','bl-g-title'),h=el('h3','',n+' venues in this group');
-  h.id='bl-g-heading';h.tabIndex=-1;
-  const caveat=el('p','','Room charges only, not the full wedding total. ');
-  if(!last.mobile)caveat.append(el('span','bl-g-more','\u2193 '+n+' more'));
-  const apart=el('p','bl-g-split');apart.setAttribute('role','status');apart.hidden=true;
-  title.append(h,caveat,apart);
-  const close=button('bl-g-close','\u00d7','data-bl-group','close');close.setAttribute('aria-label','Close group list');
-  head.append(title,close);
-  const ul=el('ul','bl-g-list');ul.append(...list.map(last.mobile?flowRow:row));
-  sec.replaceChildren(head,ul);
-}
-/* "Scroll to see all" shows only while the last venue is below what can be seen. */
-function cue(){
-  if(!group||!seen(sec))return;
-  const hint=sec.querySelector('.bl-g-more'),list=sec.querySelector('.bl-g-list');if(!hint||!list)return;
-  const box2=last.mobile?list:q('[data-nm-list-pane]');
-  const floor=Math.min(innerHeight,box2?box2.getBoundingClientRect().bottom:innerHeight);
-  const below=[...list.children].filter(r=>r.getBoundingClientRect().bottom>floor+1).length;
-  const text='\u2193 '+below+' more',shown=below?'':'hidden';
-  if(below&&hint.textContent!==text)hint.textContent=text;
-  if(hint.style.visibility!==shown)hint.style.visibility=shown;
-}
-/* bl-flow: the list reads in the page. Only the map's height changes, and only while a group is open. */
-const phone=matchMedia('(max-width:599px)');
-function unfit(){
-  if(!box.style.getPropertyValue('--bl-map-h'))return;
-  box.style.removeProperty('--bl-map-h');box.blTray?.measure();
-}
-function mapHeight(){
-  return Math.round(phone.matches?Math.min(200,Math.max(146,146+(innerHeight-640)*54/204)):Math.min(380,Math.max(240,innerHeight*.372)));
-}
-/* No measure() here: right after a tap the map's own keep() must still see the old height. */
-function fit(){
-  if(!listed()||!sec||!seen(sec))return;
-  if(!last.mobile){unfit();return}
-  const h=mapHeight()+'px';
-  if(box.style.getPropertyValue('--bl-map-h')!==h)box.style.setProperty('--bl-map-h',h);
-}
-/* If the map no longer shows these venues as one marker, say what it shows. */
-function apart(){
-  const line=sec&&sec.querySelector('.bl-g-split');if(!line||!listed()||group.returning)return;
-  const n=group.keys.length,found=new Map();let off=0,single=0;
-  for(const k of group.keys){
-    const id=last.markerOf(k);
-    if(id&&q('[data-nm-marker-id="'+CSS.escape(id)+'"]'))found.set(id,(found.get(id)||0)+1);else off++;
-  }
-  const parts=[];
-  for(const[id,mine]of found){
-    if(!/^[cs]:/.test(id)){single++;continue}
-    const size=+id.split(':').pop();
-    parts.push('a group of '+size+(size===mine?'':' that includes '+mine+' of them'));
-  }
-  if(single)parts.push(single+' single pin'+(single>1?'s':''));
-  if(off)parts.push(off+' off this part of the map');
-  const whole=!off&&!single&&parts.length===1&&found.size===1&&[...found.values()][0]===n&&!parts[0].includes('includes');
-  const text=whole?'':'On the map these '+n+' now show as '+(parts.length>1?parts.slice(0,-1).join(', ')+' and '+parts.at(-1):parts[0])+(off?'.':', ringed.');
-  if(line.textContent!==text){line.textContent=text;line.hidden=!text;fit();requestAnimationFrame(cue)}
-}
-function ring(){
-  const ids=new Set(listed()?group.keys.map(k=>last.markerOf(k)):[]);
-  box.querySelectorAll('.nm-marker').forEach(m=>m.classList.toggle('bl-member',ids.has(m.dataset.nmMarkerId)));
-  apart();
-}
-function flag(name,on){if(box.classList.contains(name)!==on)box.classList.toggle(name,on)}
-function place(){
-  const had=document.activeElement;
-  if(listed()){
-    build();
-    const pane=q('[data-nm-list-pane]'),cards=q('[data-nm-list-cards]'),strip=q('.bl-strip');
-    back.remove();
-    if(!last.mobile){if(sec.parentNode!==pane){pane.insertBefore(sec,cards);pane.scrollTop=0}}
-    else if(sec.parentNode!==box)box.insertBefore(sec,strip&&strip.parentNode===box?strip:null);
-  }else{
-    sec.remove();
-    const pane=q('[data-nm-list-pane]'),cards=q('[data-nm-list-cards]'),popup=q('[data-nm-popup]'),strip=q('.bl-strip');
-    const text='\u2190 All '+group.keys.length+' venues in this group';
-    if(back.firstChild.textContent!==text)back.firstChild.textContent=text;
-    if(!last.mobile){const at=popup&&popup.parentNode===pane?popup:cards;if(back.parentNode!==pane||back.nextSibling!==at)pane.insertBefore(back,at)}
-    else if(strip&&strip.parentNode===box){if(back.nextSibling!==strip)box.insertBefore(back,strip)}
-    else if(back.parentNode!==box)box.append(back);
-  }
-  flag('bl-group-on',listed());
-  if(listed())fit();else unfit();
-  if(had&&had!==document.activeElement&&had.isConnected&&(sec.contains(had)||back.contains(had)))had.focus({preventScroll:true});
-}
-/* keep: leave focus and scroll where they are (filters, sort, another pin). */
-function drop(keep){
-  if(!group)return;
-  const was=group;group=null;sig='';
-  sec.remove();back.remove();flag('bl-group-on',false);unfit();ring();
-  if(keep)return;
-  /* Put the map back where it was, unless the person has moved it since. */
-  const m=was.moved,now=box.blTray?.cam();
-  if(last.mobile&&m&&now&&now.zoom===m.to.zoom&&Math.abs(now.lat-m.to.lat)<1e-7&&Math.abs(now.lon-m.to.lon)<1e-7)box.blTray.cam(m.from);
-  if(last.mobile){scrollTo(0,was.y)}else{const pane=q('[data-nm-list-pane]');if(pane)pane.scrollTop=was.top}
-  const marker=was.keys.map(k=>last.markerOf(k)).filter(Boolean).map(id=>q('[data-nm-marker-id="'+CSS.escape(id)+'"]')).find(seen);
-  (marker||q('[data-nm-stage]'))?.focus({preventScroll:true});
-}
-function make(){
-  sec=el('section','bl-group');sec.setAttribute('role','region');sec.setAttribute('aria-labelledby','bl-g-heading');
-  back=el('div','bl-group-back');back.append(button('','','data-bl-group','back'));
-}
-box.addEventListener('bl:group',e=>{
-  if(!last)return;
-  if(!sec)make();
-  const rank=last.order.split('|');
-  const keys=e.detail.keys.filter(k=>last.entry(k)).sort((a,b)=>rank.indexOf(a)-rank.indexOf(b));
-  const pane=q('[data-nm-list-pane]');
-  const keep=group||{y:scrollY,top:pane?pane.scrollTop:0};
-  const prior=group&&group.moved;
-  group={keys,y:keep.y,top:keep.top,picked:'',from:source(keys)};
-  if(box.blTray)box.blTray.moved=null;
-  sig='';place();ring();
-  if(!last.mobile)q('[data-nm-list-pane]').scrollTop=0;
-  cue();
-  sec.querySelector('h3').focus({preventScroll:true});
-  /* The map moves its marker after this event; remember that view to come back to. */
-  const opened=group;
-  queueMicrotask(()=>{if(group===opened&&last.mobile){const now=box.blTray?.moved;opened.moved=prior?{from:prior.from,to:(now||prior).to}:now;opened.view=box.blTray?.cam();requestAnimationFrame(cue)}});
-});
-box.addEventListener('bl:mapstate',e=>{
-  last=e.detail;
-  if(!group)return;
-  if(source(group.keys)!==group.from||(last.selected&&!group.keys.includes(last.selected)))return drop(true);
-  const returned=group.picked&&!last.selected?group.picked:'';
-  group.picked=last.selected||'';
-  /* Coming back from a picked venue: the map is restored first, only then is a split worth reporting. */
-  if(returned&&last.mobile&&group.view)group.returning=true;
-  place();ring();
-  /* The map restores its own trigger right after this event; the list row wins. */
-  if(returned)setTimeout(()=>{
-    if(group&&group.returning){box.blTray.cam(group.view);group.returning=false;ring()}
-    const b=group&&sec.querySelector('.bl-g-row[data-key="'+CSS.escape(returned)+'"] .bl-g-pick');
-    if(b){if(last.mobile&&group.readY!=null)scrollTo(0,group.readY);b.focus({preventScroll:true});b.scrollIntoView({block:'nearest'});cue()}
-  });
-  else requestAnimationFrame(cue);
-});
-box.addEventListener('click',e=>{
-  if(!group||!e.isTrusted)return;
-  const own=e.target.closest('[data-bl-group]');
-  if(own){
-    if(own.dataset.blGroup==='close')drop();
-    else q('[data-nm-popup]:not(.nm-hidden) [data-nm-close-overlay],.bl-strip [data-bl-close],[data-nm-mobile-card] [data-nm-close-overlay]')?.click();
-    return;
-  }
-  /* The picked venue gets the full-height map back before the map moves to it. */
-  if(e.target.closest('.bl-g-pick')){unfit();if(last.mobile){group.readY=scrollY;scrollTo(0,group.y)}}
-  /* A map command starts over; the strip's Next leaves the group. */
-  if(e.target.closest('[data-nm-reset],[data-nm-fit-all],[data-nm-area-btn],[data-nm-area-clear],[data-nm-list-clear-area],[data-nm-clear-area-inline],[data-bl="next"]'))drop(true);
-},true);
-/* Escape on the open list closes the list only. With a venue picked, the map's own Escape runs first. */
-addEventListener('keydown',e=>{
-  if(e.key!=='Escape'||e.defaultPrevented||!listed()||!seen(sec))return;
-  if(!document.getElementById('neonFiltersBackdrop')?.classList.contains('is-hidden'))return;
-  e.preventDefault();e.stopImmediatePropagation();drop();
-},true);
-addEventListener('scroll',cue,true);
-addEventListener('resize',()=>requestAnimationFrame(()=>{if(group){fit();cue()}}));
-/* Markers are redrawn while the camera moves: ring the members again. */
-new MutationObserver(()=>{if(group)ring()}).observe(box,{subtree:true,childList:true});
-})();
-</script>
+
 <style id="sp-style">
 #verifiedVenue #neonRoomRates p.sp-count{margin:4px 0 0;font-size:17px;line-height:1.35;color:#414b45}
 @media(max-width:699px){
@@ -24676,8 +24634,8 @@ function count(){
  const k=new Set(rows.filter(r=>r.dataset.bvChecked==='1').map(r=>r.querySelector('.nrr-room-name').textContent)).size;
  const p=document.createElement('p');p.className='sp-count';
  p.textContent=rows.length+' rate row'+(rows.length===1?'':'s')+'. '+(k
-  ?'Only '+k+' room'+(k===1?'':'s')+' in them '+(k===1?'is':'are')+' verified for 200+ dinner.'
-  :'None is for a room verified for 200+ dinner.');
+  ?'Only '+k+' room'+(k===1?'':'s')+' in them '+(k===1?'is':'are')+' verified for 200+ seated guests.'
+  :'None is for a room verified for 200+ seated guests.');
  title.after(p);
 }
 const widths=new WeakMap();
@@ -24822,6 +24780,22 @@ add();
     padding: 0 22px 0 12px;
     background-position: right 9px center;
   }
+}
+</style>
+<style id="bl-individual-pills">
+.nm-marker-layer .bl-leaders{position:absolute;left:0;top:0;overflow:hidden;pointer-events:none;z-index:1}
+.bl-leaders .bl-leader-case{stroke:#fff;stroke-width:3.5;stroke-linecap:round;opacity:.85}
+.bl-leaders .bl-leader{stroke:#1F4033;stroke-width:1.5;stroke-linecap:round}
+.bl-leaders .bl-anchor{fill:#1F4033;stroke:#fff;stroke-width:1.5}
+/* The tap area is exactly the space the layout reserved: at least 46 by 46, never into a neighbour. */
+#neonBrowse #bayMap .nm-marker.nm-pill::after{inset:auto;left:50%;top:50%;width:max(46px,100% + 4px);height:46px;transform:translate(-50%,-50%);border-radius:0}
+/* Phones: a taller map so fourteen pills fit apart. The page scrolls to the preview below. */
+@media(max-width:599px){
+ #neonBrowse[data-view="map"] #bayMap.bl-has-strip{--bl-map-h:max(440px,calc(var(--bay-active-height,70vh) - var(--bl-strip-h) - 58px))}
+}
+/* Sideways phones: the same taller map (here the pane sets the height). */
+@media(min-width:600px) and (max-width:959px) and (max-height:600px){
+ #neonBrowse[data-view="map"] #bayMap.bl-has-strip .nm-map-pane{height:440px;max-height:none}
 }
 </style>
 </body></html>
