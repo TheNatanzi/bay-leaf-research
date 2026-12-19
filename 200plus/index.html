@@ -23599,7 +23599,7 @@ function polishVenue(v,matched){
  const price=el('div','','bv-hero-price');price.dataset.bvHeroPrice='true';
  const from=r?.[8]?.start;
  price.append(el('span',r?.[3]==='minimum_spend'?'Minimum spend':'Room charge','bv-hero-price-label'),
-  el('strong',r?(from?'From ':'')+money(r[5])+(r[3]==='hour'?'/hr':''):'Price to confirm','bv-hero-price-amount'),
+  el('strong',r?(from?'From ':'')+money(r[5])+(r[6]>r[5]?'–'+money(r[6]):'')+(r[3]==='hour'?'/hr':''):'Price to confirm','bv-hero-price-amount'),
   el('span',r?(r[3]==='event'?unitText[r[3]]+' · ':'')+(r[7]==='Wed'?'Wednesday':dayName(r[4])):'Ask the venue','bv-hero-price-meta'));
  if(r?.[8]?.note)price.append(el('span',r[8].note,'bv-hero-price-cond'));
  host.querySelector('.bv-cap-main').after(price);
@@ -25038,7 +25038,7 @@ function view(){
  if(d.phone)acts.appendChild(link(d.phone,'tel:'+d.phone.replace(/\D/g,'')));
  list.appendChild(acts);
  const cells=el('div','blp-cells');
- cells.append(cell('Guests',d.guests?'Up to '+d.guests.toLocaleString('en-US'):''),cell('Price from',d.price,d.priceOss&&d.price),cell('Closes',d.closes),cell('Music cutoff',d.music),
+ cells.append(cell('Guests',d.guests?'Up to '+d.guests.toLocaleString('en-US'):''),cell('Price from',d.price?d.price.replace(/^from /i,''):'Price to confirm',d.priceOss&&d.price),cell('Closes',d.closes),cell('Music cutoff',d.music),
   cell('Catering',d.catering),cell('Alcohol',d.alcohol),cell('Outdoor',d.outdoor?'Yes':''),cell('Key costs known',d.costs&&d.costs.length>3?d.costs[2]+' of '+d.costs[3]:''),cell('Address',d.address));
  list.appendChild(cells);
  if(d.spaces.length){list.appendChild(el('h3','','Spaces'));const ul=el('ul');d.spaces.forEach(s=>ul.appendChild(el('li','',[s[0],s[1]?'up to '+s[1].toLocaleString('en-US'):'',s[2]].filter(Boolean).join(' · '))));list.appendChild(ul)}
